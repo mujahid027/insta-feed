@@ -1,0 +1,34 @@
+# Spec: insta-feed
+
+Status: ready-for-agent
+
+Agreed with the user in a design interview on 2026-12-11. Terms are defined in `GLOSSARY.md`.
+
+## What it is
+
+A Claude skill, `insta-feed`, that makes one week of ready-to-post Instagram posts (a Content Plan) for one Brand. It's run by an Operator: an agency, a freelancer, or an owner posting for themselves. Goal: take work off the Operator. Ask as little as possible.
+
+## Requirements
+
+1. Getting started is one sentence ("make this week's posts for Dreamy Mattress, here's their website"). The first time, the skill builds the Brand Profile itself from whatever was pasted, asking at most 2 to 3 questions only for things it can't find. After that, "next week for <brand>" is enough.
+2. The Operator never manages folders. The tool stores Brand Profiles and output itself.
+3. Brand Profile: what it sells, who buys, voice, colours, logo, Angle mix, facts, Style References. One per Brand; an agency can run many Brands.
+4. Style References: screenshots or Instagram account links. They shape the look only, never the writing. Instagram links may not be readable; then ask for screenshots.
+5. English only.
+6. Research: real buyer questions and articles from the web.
+7. Content Plan: 5 posts a week by default, changeable per Brand.
+8. Topic: about 1 Product Post to 4 Adjacent Topics.
+9. Angle: Funny, Educational or Brand Story. Default mix per Brand; a Brand can switch Funny off.
+10. Format rotates, no two days in a row the same: Carousel (4 to 7 slides), Illustrated Scene, Text Story (5 short lines), Quote Card.
+11. Mostly visual: short slide text (about 15 words max); detail goes in the caption.
+12. Images are drawn in code in a simple premium sketch/cartoon style. No AI image generator, no stock photos. Text on slides is real text. If the Brand has no product photos, the product is drawn; a real photo is optional, never required.
+13. No made-up facts: Brand Story and Product Posts use only Brand Profile facts. Educational posts are based on the research, with sources in the hand-over notes.
+14. Humour is original; no famous meme templates.
+15. Hand-over per post: a folder with slide images (1080x1350), a ready-to-paste caption with 1 to 3 hashtags, a suggested posting day, and the research sources.
+16. One approval step: the Operator reviews finished posts.
+17. Fixing a post: the Operator says what's wrong; the skill remakes the post from its plan plus all feedback so far, never by editing the old image.
+18. Not in version 1: auto-posting (version 2, through Zapier), AI pictures, Reels, other languages.
+
+## Testing
+
+Tests at two agreed seams: the plan checker (rules) and the week builder (folders and real images via Chrome).
