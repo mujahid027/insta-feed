@@ -77,7 +77,7 @@ Every Brand gets its own look; never assume one Brand's taste for another. A loo
 node <this-skill-dir>/src/cli.ts samples <brand folder>/sample-post.json <brand-slug>
 ```
 
-It draws the sample in all four styles in the Brand's colours, each with its natural partners (clean-flat: serif on light; soft-3d: sans on a tinted background; hand-drawn: rounded font; bold-type: sans on the full Brand colour, square corners), and saves a side-by-side `look-samples/compare.png`. Whichever they pick, save that style's full settings as the starting `look`. Open it for the Operator (on a Mac: `open "<path>"`) and ask one question: which one (1 to 4) they like, or whether they'd rather send a screenshot of posts they like. If they ask for a different font, background or corners, change those, run `samples` again and show it.
+It draws the sample in all four styles in the Brand's colours, each with its natural partners (clean-flat: serif on light; soft-3d: sans on a dark background, lit like a studio shot; hand-drawn becomes a tilted sticker with a thick border; hand-drawn: rounded font; bold-type: sans on the full Brand colour, square corners), and saves a side-by-side `look-samples/compare.png`. Whichever they pick, save that style's full settings as the starting `look`. Open it for the Operator (on a Mac: `open "<path>"`) and ask one question: which one (1 to 4) they like, or whether they'd rather send a screenshot of posts they like. If they ask for a different font, background or corners, change those, run `samples` again and show it.
 
 Save the choice in `profile.json` as `look`. Later requests like "make it bolder", "darker background" or "no serif" change `look` too, so every week after follows it.
 

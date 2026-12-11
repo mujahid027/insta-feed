@@ -116,7 +116,10 @@ footer .logo { height: 56px; max-width: 360px; object-fit: contain; object-posit
 .look-soft-3d .art svg g :is(rect, circle, ellipse, path, polygon):not(.shadow):not(.blush):not(.line):not(.line-soft):not(.line-accent) {
   filter: url(#clay); }
 .look-soft-3d .art svg > g { filter: drop-shadow(0 16px 18px color-mix(in srgb, var(--ink) 28%, transparent)); }
-.look-soft-3d .art { box-shadow: 0 34px 60px -34px color-mix(in srgb, var(--ink) 45%, transparent); }
+.look-soft-3d .art { box-shadow: 0 40px 70px -36px color-mix(in srgb, var(--ink) 55%, transparent);
+  background: radial-gradient(70% 60% at 50% 42%, #fff 0%, var(--accent-pale) 55%, var(--accent-mist) 100%); }
+/* the flat backdrop gives way to a glowing spotlight */
+.look-soft-3d .art svg > :is(.accent-pale, .accent-mist) { display: none; }
 .look-soft-3d .art::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(160deg, rgba(255,255,255,.38), transparent 45%, color-mix(in srgb, var(--ink) 8%, transparent)); }
 
@@ -125,6 +128,11 @@ footer .logo { height: 56px; max-width: 360px; object-fit: contain; object-posit
 .look-hand-drawn .art svg :is(rect, circle, ellipse, path, polygon):not(.accent-pale):not(.accent-mist):not(.shadow):not(.blush):not(.line):not(.line-soft):not(.line-accent) {
   stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; }
 .look-hand-drawn .art .line, .look-hand-drawn .art .line-soft, .look-hand-drawn .art .line-accent { stroke-width: 7; }
+/* the drawing becomes a tilted white sticker with a thick border and a hard shadow, on plain paper */
+.look-hand-drawn .art { background: #fff; border: 7px solid var(--ink); border-radius: 28px; transform: rotate(-2deg);
+  box-shadow: 14px 14px 0 var(--ink); margin: 10px 18px 18px 6px; }
+.look-hand-drawn .art svg > :is(.accent-pale) { fill: #fff; }
+.look-hand-drawn .art svg > :is(.accent-mist) { fill: var(--accent-pale); }
 .look-hand-drawn .art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"); }
 

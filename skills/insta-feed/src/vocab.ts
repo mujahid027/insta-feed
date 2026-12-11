@@ -33,7 +33,7 @@ export const DEFAULT_LOOK: Look = { style: "clean-flat", font: "serif", backgrou
 /** Each style's natural partners. Samples show these so every style looks clearly different. */
 export const STYLE_PRESETS: Record<Look["style"], Look> = {
   "clean-flat": DEFAULT_LOOK,
-  "soft-3d": { style: "soft-3d", font: "sans", background: "tinted", corners: "round" },
+  "soft-3d": { style: "soft-3d", font: "sans", background: "dark", corners: "round" },
   "hand-drawn": { style: "hand-drawn", font: "rounded", background: "light", corners: "round" },
   "bold-type": { style: "bold-type", font: "sans", background: "accent", corners: "square" },
 };
