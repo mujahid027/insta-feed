@@ -69,6 +69,9 @@ body { font-family: "Iowan Old Style", "Palatino", Georgia, serif; -webkit-font-
 h1 { font-size: 92px; line-height: 1.05; font-weight: 600; letter-spacing: -.01em; }
 .num { font-size: 120px; line-height: .9; color: var(--accent); font-style: italic; }
 .point { font-size: 66px; line-height: 1.15; }
+.solo { justify-content: center; }
+.solo .point, .solo h1 { font-size: 96px; line-height: 1.08; }
+.solo .num { font-size: 160px; }
 .caption-line { font-size: 60px; line-height: 1.18; }
 .story { list-style: none; display: flex; flex-direction: column; gap: 30px; font-size: 56px; line-height: 1.2; flex: 1; justify-content: center; }
 .story li:last-child { color: var(--accent); font-style: italic; }
@@ -87,7 +90,7 @@ footer { position: absolute; left: 96px; right: 96px; bottom: 64px; display: fle
   font: 600 24px/1 "Avenir Next", "Helvetica Neue", Arial, sans-serif; letter-spacing: .18em; text-transform: uppercase; opacity: .75; }
 footer .brand::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); margin-right: 14px; vertical-align: 1px; }
 </style></head>
-<body><div class="frame">
+<body><div class="frame${post.format === "carousel" && !art ? " solo" : ""}">
 <svg width="0" height="0" style="position:absolute"><filter id="sketch"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
 <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .08 0"/></filter></svg>
 ${body}
