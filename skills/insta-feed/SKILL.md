@@ -13,7 +13,7 @@ The tools live next to this file. Run them with Node 23.6 or newer (Google Chrom
 node <this-skill-dir>/src/cli.ts where <brand-slug>        # the Brand's folder
 node <this-skill-dir>/src/cli.ts check <plan.json>         # list rule problems
 node <this-skill-dir>/src/cli.ts build <plan.json>         # draw the week into hand-over folders
-node <this-skill-dir>/src/cli.ts remake <post-folder>      # redraw one post after you rewrote its post.json
+node <this-skill-dir>/src/cli.ts remake <week-folder> <n> # redraw post n after you rewrote its saved plan
 ```
 
 Each Brand has one folder, `~/insta-feed/<brand-slug>/` (or under `$INSTA_FEED_HOME`), holding `profile.json`, an optional `assets/` folder for a logo and product photos, the week plans and the finished weeks. You manage it; the Operator never has to.
@@ -99,7 +99,7 @@ The checker enforces these rules, so plan to them:
 - **Hashtags**: 1 to 3, each `#oneword`. Specific beats generic.
 - **Educational** posts list their `sources`, as web links. **Brand Story** and **Product Posts** use only `facts` from the profile.
 - **Humour** is original: everyday, relatable moments. Never famous meme templates or other people's characters.
-- **Pictures**: a slide can have `art` (one inline `<svg>` you draw by hand, following `drawing-guide.md`) **or** `photo` (a file name from the Brand's `assets/`), never both. Use a photo only if the Operator sent one, and mostly on Product Posts. Drawings may not contain images, styles, links or scripts.
+- **Pictures**: a slide can have `art` (one inline `<svg>` you draw by hand in the **clean flat** style of `drawing-guide.md`: filled shapes, no outlines, palette classes; read the guide before drawing) **or** `photo` (a file name from the Brand's `assets/`), never both. Use a photo only if the Operator sent one, and mostly on Product Posts. Drawings may not contain images, styles, links or scripts.
 
 ## 4. Build and look
 
@@ -107,19 +107,21 @@ Run `check`, fix every problem it lists, then `build`. Then **open every slide i
 
 ## 5. Hand over
 
-Tell the Operator, briefly:
+Open the week's folder for the Operator (on a Mac: `open "<week folder>"`). Everything they need is in that one folder:
 
-- where the week is (`<brand folder>/week-of-<date>/`), one folder per post: `slide-N.png` (1080×1350, in order), `caption.txt` (caption plus hashtags, ready to paste), and `notes.md` (posting day, Topic, Angle, Format, sources).
-- that they should glance at each post before it goes out, and tell you about any post they want changed.
+- every image, in posting order: `1-mon-1.png`, `2-tue-1.png`, `2-tue-2.png`… (a carousel's slides share a post number; upload them together, in order)
+- `captions.md`: for each post, its day, which images it uses, and the caption with hashtags in a box ready to copy, plus the sources
 
-Auto-posting is not in this version. If asked, say it's planned (through Zapier) and the folders are ready to post by hand.
+Then tell them, briefly, that the week is open and they should glance at each post before it goes out, and tell you about any post they want changed (by number or day). The hidden `.week` folder holds your working files; they never need it.
+
+Auto-posting is not in this version. If asked, say it's planned (through Zapier) and the folder is ready to post by hand.
 
 ## 6. Remake a post
 
 When the Operator wants a post changed:
 
-1. Open that post's `post.json`. Add their words to the end of its `feedback` list. Never drop older feedback.
+1. Open that post's saved plan, `<week folder>/.week/post-<n>.json`. Add their words to the end of its `feedback` list. Never drop older feedback.
 2. Rewrite the post's slides, art and caption **from its `idea` plus every item in `feedback`**. Start from the plan, never by tweaking the old images: patching the last result again and again makes it drift and get worse.
-3. Save `post.json` and run `remake <post-folder>`. The whole week is checked again, so keep the day, Topic and the Format rules intact. Look at the new slides before you reply.
+3. Save it and run `remake <week-folder> <n>`. The whole week is checked again, so keep the day, Topic and the Format rules intact. Look at the new slides before you reply.
 
 If the change affects the whole week ("fewer jokes", "warmer colours"), update `profile.json` too so next week gets it right.

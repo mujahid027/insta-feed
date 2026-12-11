@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildWeek, rebuildPost } from "../src/buildWeek.ts";
 import { brand, goodPlan } from "./fixtures.ts";
+import type { PlannedPost } from "../src/types.ts";
 
 /** A fresh Brand folder, as the skill keeps one per Brand. */
 const brandDir = () => mkdtempSync(join(tmpdir(), "insta-feed-"));
@@ -15,6 +16,13 @@ const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+
+/** What the Operator sees in a folder: hidden working files left out. */
+const visible = (dir: string) => readdirSync(dir).filter((f) => !f.startsWith(".")).sort();
+const readPost = (dir: string, n: number): PlannedPost =>
+  JSON.parse(readFileSync(join(weekDir(dir), ".week", `post-${n}.json`), "utf8"));
+const savePost = (dir: string, n: number, post: PlannedPost) =>
+  writeFileSync(join(weekDir(dir), ".week", `post-${n}.json`), JSON.stringify(post));
 
 const pngSize = (file: string) => {
   const b = readFileSync(file);
@@ -30,85 +38,82 @@ test("a plan that breaks the rules is refused, and nothing is drawn", async () =
   assert.deepEqual(readdirSync(dir), []);
 });
 
-test("a good plan becomes one hand-over folder per post, ready to post", { timeout: 120_000 }, async () => {
+test("a good plan puts the whole week's images in one folder, in posting order, with every caption in one file", { timeout: 120_000 }, async () => {
   const dir = brandDir();
   const built = await buildWeek(goodPlan(), brand(), dir);
 
-  assert.deepEqual(readdirSync(weekDir(dir)).sort(), [
-    "1-mon-the-3am-pillow-flip",
-    "2-tue-why-you-wake-up-stiff",
-    "3-wed-how-we-started",
-    "4-thu-room-temperature",
-    "5-fri-alarm-snooze",
-    "week.json",
+  assert.deepEqual(visible(weekDir(dir)), [
+    "1-mon-1.png",
+    "2-tue-1.png",
+    "2-tue-2.png",
+    "2-tue-3.png",
+    "2-tue-4.png",
+    "3-wed-1.png",
+    "4-thu-1.png",
+    "5-fri-1.png",
+    "captions.md",
   ]);
 
-  const carousel = join(weekDir(dir), "2-tue-why-you-wake-up-stiff");
-  assert.deepEqual(readdirSync(carousel).sort(), [
-    "caption.txt",
-    "notes.md",
-    "post.json",
-    "slide-1.png",
-    "slide-2.png",
-    "slide-3.png",
-    "slide-4.png",
-  ]);
-  assert.equal(
-    readFileSync(join(carousel, "caption.txt"), "utf8"),
-    "Save this for tonight.\n\n#backpain #sleeptips #morningroutine\n",
-  );
-  const notes = readFileSync(join(carousel, "notes.md"), "utf8");
-  assert.match(notes, /Post on: Tue/);
-  assert.match(notes, /https:\/\/example\.org\/sleep-posture/);
+  const captions = readFileSync(join(weekDir(dir), "captions.md"), "utf8");
+  assert.match(captions, /## 2 · Tue · Why you wake up stiff\n/);
+  assert.match(captions, /Images: 2-tue-1\.png to 2-tue-4\.png/);
+  assert.match(captions, /```\nSave this for tonight\.\n\n#backpain #sleeptips #morningroutine\n```/);
+  assert.match(captions, /https:\/\/example\.org\/sleep-posture/);
+  assert.ok(captions.indexOf("## 1 · Mon") < captions.indexOf("## 5 · Fri"));
 
   assert.equal(built.length, 5);
   for (const post of built) {
-    for (const slide of post.slides) assert.deepEqual(pngSize(slide), { width: 1080, height: 1350 });
+    for (const image of post.images) assert.deepEqual(pngSize(image), { width: 1080, height: 1350 });
   }
 });
 
-test("building a week again replaces the old posts instead of leaving them behind", { timeout: 120_000 }, async () => {
+test("building a week again replaces the old images instead of leaving them behind", { timeout: 120_000 }, async () => {
   const dir = brandDir();
   await buildWeek(goodPlan(), brand(), dir);
   const plan = goodPlan();
-  plan.posts[0]!.title = "Cold side of the pillow";
+  plan.posts[1]!.slides.pop();
+  plan.posts[1]!.slides.push({ text: "A different last slide." });
+  plan.posts[4]!.day = "Sat";
   await buildWeek(plan, brand(), dir);
 
-  const folders = readdirSync(weekDir(dir)).filter((f) => f !== "week.json");
-  assert.ok(folders.includes("1-mon-cold-side-of-the-pillow"));
-  assert.ok(!folders.includes("1-mon-the-3am-pillow-flip"));
-  assert.equal(folders.length, 5);
+  const images = visible(weekDir(dir)).filter((f) => f.endsWith(".png"));
+  assert.ok(images.includes("5-sat-1.png"));
+  assert.ok(!images.includes("5-fri-1.png"));
+  assert.equal(images.length, 8);
 });
 
-test("a remade post is redrawn from its post.json, with old slides cleared and feedback noted", { timeout: 120_000 }, async () => {
+test("a remade post is redrawn from its saved plan, its old images cleared and feedback noted", { timeout: 120_000 }, async () => {
   const dir = brandDir();
   await buildWeek(goodPlan(), brand(), dir);
-  const postDir = join(weekDir(dir), "2-tue-why-you-wake-up-stiff");
 
-  const post = JSON.parse(readFileSync(join(postDir, "post.json"), "utf8"));
+  const post = readPost(dir, 2);
   post.slides.push({ text: "A fifth slide." });
   post.feedback = ["Add one more tip"];
-  writeFileSync(join(postDir, "post.json"), JSON.stringify(post));
-  assert.equal((await rebuildPost(postDir, brand())).slides.length, 5);
+  savePost(dir, 2, post);
+  assert.equal((await rebuildPost(weekDir(dir), 2, brand())).images.length, 5);
+  assert.ok(visible(weekDir(dir)).includes("2-tue-5.png"));
 
   post.slides.pop();
   post.feedback.push("Make it less salesy", "Slide 3 is boring");
-  writeFileSync(join(postDir, "post.json"), JSON.stringify(post));
-  const rebuilt = await rebuildPost(postDir, brand());
-  assert.equal(rebuilt.slides.length, 4);
-  assert.ok(!readdirSync(postDir).includes("slide-5.png"));
-  assert.match(readFileSync(join(postDir, "notes.md"), "utf8"), /- Add one more tip\n- Make it less salesy\n- Slide 3 is boring/);
+  savePost(dir, 2, post);
+  const rebuilt = await rebuildPost(weekDir(dir), 2, brand());
+  assert.equal(rebuilt.images.length, 4);
+  assert.ok(!visible(weekDir(dir)).includes("2-tue-5.png"));
+  assert.ok(visible(weekDir(dir)).includes("1-mon-1.png"), "other posts are untouched");
+  assert.match(
+    readFileSync(join(weekDir(dir), "captions.md"), "utf8"),
+    /- Add one more tip\n- Make it less salesy\n- Slide 3 is boring/,
+  );
 });
 
 test("a remake is checked against the rest of the week", { timeout: 120_000 }, async () => {
   const dir = brandDir();
   await buildWeek(goodPlan(), brand(), dir);
-  const postDir = join(weekDir(dir), "2-tue-why-you-wake-up-stiff");
-  const post = JSON.parse(readFileSync(join(postDir, "post.json"), "utf8"));
+  const post = readPost(dir, 2);
   post.format = "illustrated-scene";
-  post.slides = [post.slides[0]];
-  writeFileSync(join(postDir, "post.json"), JSON.stringify(post));
-  await assert.rejects(rebuildPost(postDir, brand()), /Post 2 uses the same Format as the day before/);
+  post.slides = [post.slides[0]!];
+  savePost(dir, 2, post);
+  await assert.rejects(rebuildPost(weekDir(dir), 2, brand()), /Post 2 uses the same Format as the day before/);
 });
 
 test("a logo and product photo from the Brand's assets folder are used", { timeout: 120_000 }, async () => {
@@ -120,7 +125,7 @@ test("a logo and product photo from the Brand's assets folder are used", { timeo
   plan.posts[0]!.slides[0] = { text: "Meet the Cloud.", photo: "mattress.png" };
 
   const built = await buildWeek(plan, brand({ logo: "logo.png" }), dir);
-  assert.deepEqual(pngSize(built[0]!.slides[0]!), { width: 1080, height: 1350 });
+  assert.deepEqual(pngSize(built[0]!.images[0]!), { width: 1080, height: 1350 });
 });
 
 test("a photo or logo that isn't in the assets folder is refused before drawing", async () => {
@@ -134,4 +139,5 @@ test("a photo or logo that isn't in the assets folder is refused before drawing"
       e.message.includes('Post 1, slide 1 uses photo "missing.png", which isn\'t in the assets folder.'),
   );
   assert.ok(!existsSync(weekDir(dir)));
+
 });

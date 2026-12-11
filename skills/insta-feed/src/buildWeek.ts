@@ -1,13 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join } from "node:path";
+import { extname, join } from "node:path";
 import { checkPlan } from "./checkPlan.ts";
+import { InstaFeedError } from "./errors.ts";
 import { screenshot } from "./chrome.ts";
 import {
   assetsFolder,
-  brandFolderOfPost,
+  brandFolderOfWeek,
+  captionsFile,
+  imageName,
   postFile,
-  postFolderName,
-  postNumberOf,
+  postNumberOfImage,
+  resetWorkFolder,
+  savedPostNumbers,
   weekFile,
   weekFolder,
 } from "./paths.ts";
@@ -16,11 +20,12 @@ import type { BrandProfile, ContentPlan, PlannedPost, Problem } from "./types.ts
 import { ANGLE_NAME, TOPIC_NAME } from "./vocab.ts";
 
 export interface BuiltPost {
-  dir: string;
-  slides: string[];
+  postNumber: number;
+  /** The post's images, in slide order. */
+  images: string[];
 }
 
-export class PlanProblems extends Error {
+export class PlanProblems extends InstaFeedError {
   readonly problems: Problem[];
   constructor(problems: Problem[]) {
     super(`The plan isn't ready:\n- ${problems.map((p) => p.message).join("\n- ")}`);
@@ -29,47 +34,51 @@ export class PlanProblems extends Error {
 }
 
 /**
- * Checks a Content Plan, then draws it into the Brand's folder as week-of-<date>/, one hand-over
- * folder per post. Building the same week again replaces the posts from last time.
+ * Checks a Content Plan, then draws it into the Brand's folder as week-of-<date>/: every image in
+ * one folder in posting order, plus captions.md. Building the same week again replaces it.
  */
 export async function buildWeek(plan: ContentPlan, profile: BrandProfile, brandDir: string): Promise<BuiltPost[]> {
   const assets = checkAndLoad(plan, profile, brandDir);
 
   const weekDir = weekFolder(brandDir, plan.weekOf);
-  if (existsSync(weekDir)) for (const old of postFolders(weekDir)) rmSync(old, { recursive: true, force: true });
   mkdirSync(weekDir, { recursive: true });
+  removeImages(weekDir, () => true);
+  resetWorkFolder(weekDir);
   writeFileSync(weekFile(weekDir), JSON.stringify({ brand: plan.brand, weekOf: plan.weekOf }, null, 2) + "\n");
 
   const built: BuiltPost[] = [];
   for (const [i, post] of plan.posts.entries()) {
-    built.push(await writePost(post, profile, join(weekDir, postFolderName(i + 1, post)), assets));
+    writeFileSync(postFile(weekDir, i + 1), JSON.stringify(post, null, 2) + "\n");
+    built.push(await drawPost(post, i + 1, profile, weekDir, assets));
   }
+  writeCaptions(plan, profile, weekDir);
   return built;
 }
 
 /**
- * Remakes one post from the post.json in its folder, after the skill has rewritten it from the
- * post's idea plus all feedback. The whole week is checked again, so a remake can't break it.
+ * Remakes one post from its saved plan (.week/post-<n>.json), after the skill has rewritten it from
+ * the post's idea plus all feedback. The whole week is checked again, so a remake can't break it.
  */
-export async function rebuildPost(postDir: string, profile: BrandProfile): Promise<BuiltPost> {
-  const weekDir = dirname(postDir);
+export async function rebuildPost(weekDir: string, postNumber: number, profile: BrandProfile): Promise<BuiltPost> {
+  if (!existsSync(weekFile(weekDir))) throw new InstaFeedError(`${weekDir} isn't a week folder made by insta-feed.`);
   const { brand, weekOf } = JSON.parse(readFileSync(weekFile(weekDir), "utf8")) as Pick<ContentPlan, "brand" | "weekOf">;
-  const folders = postFolders(weekDir);
-  const posts = folders.map((dir) => JSON.parse(readFileSync(postFile(dir), "utf8")) as PlannedPost);
+  const numbers = savedPostNumbers(weekDir);
+  if (!numbers.includes(postNumber)) throw new InstaFeedError(`There is no post ${postNumber} in this week; it has posts ${numbers.join(", ")}.`);
+  const posts = numbers.map((n) => JSON.parse(readFileSync(postFile(weekDir, n), "utf8")) as PlannedPost);
   const plan: ContentPlan = { brand, weekOf, posts };
 
-  const assets = checkAndLoad(plan, profile, brandFolderOfPost(postDir));
-  const index = folders.indexOf(postDir.replace(/\/+$/, ""));
-  if (index < 0) throw new Error(`${postDir} isn't a post folder in ${weekDir}.`);
-  return writePost(posts[index]!, profile, folders[index]!, assets);
+  const assets = checkAndLoad(plan, profile, brandFolderOfWeek(weekDir));
+  removeImages(weekDir, (n) => n === postNumber);
+  const built = await drawPost(posts[numbers.indexOf(postNumber)]!, postNumber, profile, weekDir, assets);
+  writeCaptions(plan, profile, weekDir);
+  return built;
 }
 
-/** The week's post folders (those holding a post.json), in post order. */
-function postFolders(weekDir: string): string[] {
-  return readdirSync(weekDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(postFile(join(weekDir, entry.name))))
-    .map((entry) => join(weekDir, entry.name))
-    .sort((a, b) => postNumberOf(basename(a)) - postNumberOf(basename(b)));
+function removeImages(weekDir: string, ofPost: (postNumber: number) => boolean) {
+  for (const f of readdirSync(weekDir)) {
+    const n = postNumberOfImage(f);
+    if (n !== undefined && ofPost(n)) rmSync(join(weekDir, f));
+  }
 }
 
 /** Runs every rule, confirms the logo and photos exist, and loads them. Throws PlanProblems. */
@@ -83,7 +92,8 @@ function checkAndLoad(plan: ContentPlan, profile: BrandProfile, brandDir: string
   const load = (name: string, problem: Problem) => {
     const file = join(dir, name);
     if (!existsSync(file)) return missing.push(problem);
-    const type = extname(name).toLowerCase() === ".png" ? "png" : extname(name).toLowerCase() === ".webp" ? "webp" : "jpeg";
+    const ext = extname(name).toLowerCase();
+    const type = ext === ".png" ? "png" : ext === ".webp" ? "webp" : "jpeg";
     assets.set(name, `data:image/${type};base64,${readFileSync(file).toString("base64")}`);
   };
 
@@ -102,43 +112,56 @@ function checkAndLoad(plan: ContentPlan, profile: BrandProfile, brandDir: string
   return assets;
 }
 
-/** Writes (or rewrites) one post's hand-over folder: slides, caption, notes and the post's plan. */
-async function writePost(post: PlannedPost, profile: BrandProfile, dir: string, assets: Assets): Promise<BuiltPost> {
-  mkdirSync(dir, { recursive: true });
-  for (const f of readdirSync(dir)) if (/^slide-\d+\.png$/.test(f)) rmSync(join(dir, f));
-  const slides = await Promise.all(
+async function drawPost(
+  post: PlannedPost,
+  postNumber: number,
+  profile: BrandProfile,
+  weekDir: string,
+  assets: Assets,
+): Promise<BuiltPost> {
+  const images = await Promise.all(
     post.slides.map(async (_, s) => {
-      const png = join(dir, `slide-${s + 1}.png`);
+      const png = join(weekDir, imageName(postNumber, post, s + 1));
       await screenshot(slideHtml(post, s, profile, assets), png);
       return png;
     }),
   );
-  writeFileSync(join(dir, "caption.txt"), `${post.caption.trim()}\n\n${post.hashtags.join(" ")}\n`);
-  writeFileSync(join(dir, "notes.md"), notes(post));
-  writeFileSync(postFile(dir), JSON.stringify(post, null, 2) + "\n");
-  return { dir, slides };
+  return { postNumber, images };
 }
 
-function notes(post: PlannedPost): string {
+function writeCaptions(plan: ContentPlan, profile: BrandProfile, weekDir: string) {
   const list = (items: string[] | undefined, empty: string) =>
     items?.length ? items.map((x) => `- ${x}`).join("\n") : empty;
-  return `# ${post.title}
+  const sections = plan.posts.map((post, i) => {
+    const n = i + 1;
+    const first = imageName(n, post, 1);
+    const images = post.slides.length === 1 ? first : `${first} to ${imageName(n, post, post.slides.length)}`;
+    return `## ${n} · ${post.day} · ${post.title}
 
-Post on: ${post.day}
-Topic: ${TOPIC_NAME[post.topic]}
-Angle: ${ANGLE_NAME[post.angle]}
-Format: ${post.format}
+Images: ${images}
+${ANGLE_NAME[post.angle]} · ${TOPIC_NAME[post.topic]} · ${post.format}
 
-## Idea
+\`\`\`
+${post.caption.trim()}
 
-${post.idea}
+${post.hashtags.join(" ")}
+\`\`\`
 
-## Sources
+Idea: ${post.idea}
 
-${list(post.sources, "None (this post uses only Brand Profile facts or original humour).")}
+Sources:
+${list(post.sources, "None (Brand Profile facts or original humour only).")}
 
-## Feedback so far
-
+Feedback so far:
 ${list(post.feedback, "None yet.")}
 `;
+  });
+  writeFileSync(
+    captionsFile(weekDir),
+    `# ${profile.name} · week of ${plan.weekOf}
+
+Post them in this order. Each caption is ready to copy.
+
+${sections.join("\n")}`,
+  );
 }

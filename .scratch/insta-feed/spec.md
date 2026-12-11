@@ -22,10 +22,10 @@ A Claude skill, `insta-feed`, that makes one week of ready-to-post Instagram pos
 9. Angle: Funny, Educational or Brand Story. Default mix per Brand; a Brand can switch Funny off.
 10. Format rotates, no two days in a row the same: Carousel (4 to 7 slides), Illustrated Scene, Text Story (5 short lines), Quote Card.
 11. Mostly visual: short slide text (about 15 words max); detail goes in the caption.
-12. Images are drawn in code in a simple premium sketch/cartoon style. No AI image generator, no stock photos. Text on slides is real text. If the Brand has no product photos, the product is drawn; a real photo is optional, never required.
+12. Images are drawn in code in a **clean flat** style: smooth filled shapes, no outlines, Brand palette (chosen by the user from three samples on 2026-12-11, replacing the first sketchy hand-drawn style, which looked clumsy). No AI image generator, no stock photos. Text on slides is real text. If the Brand has no product photos, the product is drawn; a real photo is optional, never required.
 13. No made-up facts: Brand Story and Product Posts use only Brand Profile facts. Educational posts are based on the research, with sources in the hand-over notes.
 14. Humour is original; no famous meme templates.
-15. Hand-over per post: a folder with slide images (1080x1350), a ready-to-paste caption with 1 to 3 hashtags, a suggested posting day, and the research sources.
+15. Hand-over: one folder per week holding every image (1080x1350) in posting order (`1-mon-1.png`, `2-tue-1.png`...) and one `captions.md` with each post's day, images, ready-to-paste caption with 1 to 3 hashtags, and sources. The skill opens the folder when done. (Changed 2026-12-11: one folder per post made images hard to find.)
 16. One approval step: the Operator reviews finished posts.
 17. Fixing a post: the Operator says what's wrong; the skill remakes the post from its plan plus all feedback so far, never by editing the old image.
 18. Not in version 1: auto-posting (version 2, through Zapier), AI pictures, Reels, other languages.
