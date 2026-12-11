@@ -17,7 +17,7 @@ import {
 } from "./paths.ts";
 import { type Assets, slideHtml } from "./slides.ts";
 import type { BrandProfile, ContentPlan, PlannedPost, Problem } from "./types.ts";
-import { ANGLE_NAME, DEFAULT_LOOK, LOOK_OPTIONS, TOPIC_NAME } from "./vocab.ts";
+import { ANGLE_NAME, LOOK_OPTIONS, STYLE_PRESETS, TOPIC_NAME } from "./vocab.ts";
 
 export interface BuiltPost {
   postNumber: number;
@@ -89,8 +89,8 @@ export interface LookSamples {
 }
 
 /**
- * Draws one sample post (usually an illustrated-scene about the Brand) in every look style, keeping
- * the Brand's other look settings, into <brand folder>/look-samples/.
+ * Draws one sample post (usually an illustrated-scene about the Brand) in every look style, each with
+ * its natural font, background and corners, into <brand folder>/look-samples/.
  */
 export async function drawLookSamples(post: PlannedPost, profile: BrandProfile, brandDir: string): Promise<LookSamples> {
   const problems = checkSinglePost(post, profile);
@@ -100,12 +100,11 @@ export async function drawLookSamples(post: PlannedPost, profile: BrandProfile, 
   const dir = join(brandDir, "look-samples");
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const base = { ...DEFAULT_LOOK, ...profile.look };
   const styles = LOOK_OPTIONS.style;
   const images = await Promise.all(
     styles.map(async (style, i) => {
       const png = join(dir, `${i + 1}-${style}.png`);
-      await screenshot(slideHtml(post, 0, { ...profile, look: { ...base, style } }, assets), png);
+      await screenshot(slideHtml(post, 0, { ...profile, look: STYLE_PRESETS[style] }, assets), png);
       return png;
     }),
   );

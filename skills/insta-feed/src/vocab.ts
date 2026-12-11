@@ -30,6 +30,14 @@ export const LOOK_OPTIONS: { readonly [K in keyof Look]: readonly Look[K][] } = 
 };
 export const DEFAULT_LOOK: Look = { style: "clean-flat", font: "serif", background: "light", corners: "round" };
 
+/** Each style's natural partners. Samples show these so every style looks clearly different. */
+export const STYLE_PRESETS: Record<Look["style"], Look> = {
+  "clean-flat": DEFAULT_LOOK,
+  "soft-3d": { style: "soft-3d", font: "sans", background: "tinted", corners: "round" },
+  "hand-drawn": { style: "hand-drawn", font: "rounded", background: "light", corners: "round" },
+  "bold-type": { style: "bold-type", font: "sans", background: "accent", corners: "square" },
+};
+
 /** Joins options as "a, b or c". */
 export const orList = (items: readonly string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")} or ${items.at(-1)}` : (items[0] ?? "");

@@ -69,10 +69,10 @@ html, body { width: 1080px; height: 1350px; overflow: hidden; }
 body { -webkit-font-smoothing: antialiased; }
 
 /* The Brand's look: background, font and corners are settings; the style changes how drawings render. */
-.bg-light { --page: var(--bg); --text: var(--ink); --hi: var(--accent); --card: var(--accent-pale); }
-.bg-tinted { --page: var(--accent-pale); --text: var(--ink); --hi: var(--accent-dark); --card: color-mix(in srgb, var(--accent) 5%, #fff); }
-.bg-accent { --page: var(--accent); --text: #fff; --hi: color-mix(in srgb, #fff 78%, var(--accent)); --card: var(--accent-pale); }
-.bg-dark { --page: var(--ink); --text: var(--bg); --hi: var(--accent-light); --card: color-mix(in srgb, var(--ink) 82%, #fff); }
+.bg-light { --page: var(--bg); --text: var(--ink); --hi: var(--accent); }
+.bg-tinted { --page: var(--accent-pale); --text: var(--ink); --hi: var(--accent-dark); }
+.bg-accent { --page: var(--accent); --text: #fff; --hi: color-mix(in srgb, #fff 78%, var(--accent)); }
+.bg-dark { --page: var(--ink); --text: var(--bg); --hi: var(--accent-light); }
 .font-serif { --font: "Iowan Old Style", "Palatino", Georgia, serif; }
 .font-sans { --font: "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
 .font-rounded { --font: "Arial Rounded MT Bold", "SF Pro Rounded", Nunito, "Avenir Next", sans-serif; }
@@ -93,7 +93,7 @@ h1 { font-size: 92px; line-height: 1.05; font-weight: 600; letter-spacing: -.01e
 .quote { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .quote .mark { font-size: 260px; line-height: .6; color: var(--hi); height: 120px; }
 .quote p { font-size: 84px; line-height: 1.1; font-weight: 600; }
-.art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius); overflow: hidden; background: var(--card); position: relative; }
+.art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius); overflow: hidden; background: var(--accent-pale); position: relative; }
 .mini .art { height: 300px; flex: none; }
 .art.photo { padding: 0; overflow: hidden; background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
 .art.photo img { width: 100%; height: 100%; object-fit: contain; }
@@ -112,17 +112,21 @@ footer .logo { height: 56px; max-width: 360px; object-fit: contain; object-posit
 .art .line { stroke: var(--ink); } .art .line-soft { stroke: var(--ink-soft); } .art .line-accent { stroke: var(--accent-dark); }
 .art .thick { stroke-width: 10; }
 
-/* soft-3d: every object casts a soft shadow, and the card gets a light sheen. */
-.look-soft-3d .art svg > :not(.accent-pale):not(.accent-mist):not(.shadow):not(.paper) {
-  filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--ink) 22%, transparent)); }
+/* soft-3d: every shape is lit like soft clay, every object casts a shadow, and the card gets a sheen. */
+.look-soft-3d .art svg g :is(rect, circle, ellipse, path, polygon):not(.shadow):not(.blush):not(.line):not(.line-soft):not(.line-accent) {
+  filter: url(#clay); }
+.look-soft-3d .art svg > g { filter: drop-shadow(0 16px 18px color-mix(in srgb, var(--ink) 28%, transparent)); }
 .look-soft-3d .art { box-shadow: 0 34px 60px -34px color-mix(in srgb, var(--ink) 45%, transparent); }
 .look-soft-3d .art::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(160deg, rgba(255,255,255,.38), transparent 45%, color-mix(in srgb, var(--ink) 8%, transparent)); }
 
-/* hand-drawn: a gentle wobble and ink outlines on the same shapes. */
+/* hand-drawn: thick ink outlines, a visible wobble and paper texture on the same shapes. */
 .look-hand-drawn .art svg { filter: url(#wobble); }
 .look-hand-drawn .art svg :is(rect, circle, ellipse, path, polygon):not(.accent-pale):not(.accent-mist):not(.shadow):not(.blush):not(.line):not(.line-soft):not(.line-accent) {
-  stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; }
+  stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; }
+.look-hand-drawn .art .line, .look-hand-drawn .art .line-soft, .look-hand-drawn .art .line-accent { stroke-width: 7; }
+.look-hand-drawn .art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
 /* bold-type: the words lead; the drawing becomes a supporting spot. */
 .look-bold-type h1, .look-bold-type .point { font-size: 96px; line-height: 1.04; font-weight: 600; }
@@ -135,7 +139,17 @@ footer { position: absolute; left: 96px; right: 96px; bottom: 64px; display: fle
 footer .brand::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--hi); margin-right: 14px; vertical-align: 1px; }
 </style></head>
 <body class="look-${look.style} bg-${look.background} font-${look.font} corners-${look.corners}">
-<svg width="0" height="0" style="position:absolute"><filter id="wobble"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></svg>
+<svg width="0" height="0" style="position:absolute">
+<filter id="wobble"><feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter>
+<filter id="clay" x="-10%" y="-10%" width="120%" height="120%">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="soft"/>
+  <feSpecularLighting in="soft" surfaceScale="6" specularConstant=".75" specularExponent="16" lighting-color="#fff" result="spec"><fePointLight x="-400" y="-600" z="500"/></feSpecularLighting>
+  <feComposite in="spec" in2="SourceAlpha" operator="in" result="shine"/>
+  <feOffset in="SourceAlpha" dy="-12" result="up"/><feGaussianBlur in="up" stdDeviation="9" result="upSoft"/>
+  <feComposite in="SourceAlpha" in2="upSoft" operator="out" result="rim"/>
+  <feFlood flood-color="#000" flood-opacity=".22"/><feComposite in2="rim" operator="in" result="shade"/>
+  <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shine"/><feMergeNode in="shade"/></feMerge>
+</filter></svg>
 <div class="frame${post.format === "carousel" && !art ? " solo" : ""}">
 ${body}
 <footer>${logo}${counter}</footer>
