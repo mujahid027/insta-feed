@@ -16,7 +16,7 @@ const CANDIDATES = [
   "/usr/bin/chromium-browser",
 ];
 
-export function findChrome(): string {
+function findChrome(): string {
   const chosen = process.env.INSTA_FEED_CHROME ?? CANDIDATES.find((p) => existsSync(p));
   if (!chosen) {
     throw new Error("insta-feed needs Google Chrome (or Chromium/Edge) to draw slides. Install it, or set INSTA_FEED_CHROME.");
@@ -38,7 +38,9 @@ export async function screenshot(html: string, pngPath: string): Promise<void> {
         "--hide-scrollbars",
         "--no-first-run",
         "--no-default-browser-check",
-        "--allow-file-access-from-files=false",
+        // Slides are self-contained: block every network lookup so nothing can be fetched.
+        "--host-resolver-rules=MAP * ~NOTFOUND",
+        "--disable-background-networking",
         `--user-data-dir=${join(work, "profile")}`,
         "--force-device-scale-factor=1",
         "--window-size=1080,1350",

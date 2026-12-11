@@ -95,7 +95,112 @@ test("an illustration is one inline <svg> with no scripts or outside links", () 
   plan.posts[1]!.slides[2]!.art = '<svg><image href="https://example.com/a.png"/></svg>';
   assert.deepEqual(messages(plan), [
     "Post 1, slide 1 art must be a single inline <svg> drawn in code.",
-    "Post 2, slide 1 art must not contain scripts, event handlers or outside links.",
-    "Post 2, slide 3 art must not contain scripts, event handlers or outside links.",
+    "Post 2, slide 1 art must not contain scripts, styles, event handlers, images or links.",
+    "Post 2, slide 3 art must not contain scripts, styles, event handlers, images or links.",
+  ]);
+});
+
+test("a broken post gets a clear message instead of a crash", () => {
+  const plan = goodPlan();
+  const broken = plan.posts[0] as unknown as Record<string, unknown>;
+  broken.topic = "ad";
+  broken.format = "reel";
+  delete broken.hashtags;
+  assert.deepEqual(messages(plan), [
+    'Post 1 has an unknown Topic "ad"; use product or adjacent.',
+    'Post 1 has an unknown Format "reel"; use carousel, illustrated-scene, text-story or quote-card.',
+    "Post 1 needs a list of hashtags.",
+  ]);
+});
+
+test("a Brand Profile that can't be used is reported before anything else", () => {
+  assert.deepEqual(messages(goodPlan(), brand({ slug: "../..", angleMix: { funny: -1 } })), [
+    'The Brand Profile slug "../.." must be lowercase letters, numbers and dashes.',
+    "The Brand Profile has no Angle switched on.",
+  ]);
+});
+
+test("the plan belongs to this Brand and names a real week", () => {
+  const plan = goodPlan();
+  plan.brand = "someone-else";
+  plan.weekOf = "next week";
+  assert.deepEqual(messages(plan), [
+    'The plan is for "someone-else" but the Brand Profile is "dreamy-mattress".',
+    'The plan\'s weekOf "next week" must be a date like 2026-12-14.',
+  ]);
+});
+
+test("Angles follow the Brand's mix, so a week can't be all one Angle", () => {
+  const plan = goodPlan();
+  plan.posts[1]!.angle = "funny";
+  plan.posts[3]!.angle = "funny";
+  assert.deepEqual(messages(plan), ["The week uses the funny Angle 4 times; this Brand's mix allows at most 3."]);
+});
+
+test("a negative Angle weight counts as switched off", () => {
+  const profile = brand({ angleMix: { funny: -1, educational: 2, "brand-story": 1 } });
+  assert.deepEqual(messages(goodPlan(), profile), [
+    "Post 1 uses the funny Angle, which this Brand has switched off.",
+    "Post 5 uses the funny Angle, which this Brand has switched off.",
+  ]);
+});
+
+test("each post is on its own weekday", () => {
+  const plan = goodPlan();
+  plan.posts[1]!.day = "Monday";
+  plan.posts[4]!.day = "Mon";
+  assert.deepEqual(messages(plan), [
+    'Post 2 has day "Monday"; use Mon, Tue, Wed, Thu, Fri, Sat or Sun.',
+    "Post 5 is on Mon, which already has a post.",
+  ]);
+});
+
+test("text-story lines are short: at most 10 words each", () => {
+  const plan = goodPlan();
+  plan.posts[2]!.slides[0]!.text =
+    "One.\nThen one very long line that just keeps going and going on.\nThree.\nFour.\nFive.";
+  assert.deepEqual(messages(plan), ["Post 3, slide 1, line 2 has 12 words; keep story lines to 10."]);
+});
+
+test("an illustrated-scene needs a drawing or a photo", () => {
+  const plan = goodPlan();
+  delete plan.posts[0]!.slides[0]!.art;
+  assert.deepEqual(messages(plan), ["Post 1, slide 1 needs a drawing or a photo."]);
+});
+
+test("sources are web links", () => {
+  const plan = goodPlan();
+  plan.posts[3]!.sources = ["trust me"];
+  assert.deepEqual(messages(plan), ['Post 4 has a source that isn\'t a web link: "trust me".']);
+});
+
+test("drawings can't sneak in styles, local files or a second <svg>", () => {
+  const plan = goodPlan();
+  plan.posts[0]!.slides[0]!.art = '<svg><style>@import "https://e.com/x.css"</style></svg>';
+  plan.posts[1]!.slides[0]!.art = '<svg><image href="/Users/x/photo.jpg"/></svg>';
+  plan.posts[1]!.slides[2]!.art = "<svg></svg><svg></svg>";
+  assert.deepEqual(messages(plan), [
+    "Post 1, slide 1 art must not contain scripts, styles, event handlers, images or links.",
+    "Post 2, slide 1 art must not contain scripts, styles, event handlers, images or links.",
+    "Post 2, slide 3 art must be a single inline <svg> drawn in code.",
+  ]);
+});
+
+test("a photo is a plain file name from the Brand's assets folder, used instead of a drawing", () => {
+  const plan = goodPlan();
+  plan.posts[0]!.slides[0] = { text: "Our mattress.", photo: "mattress.jpg" };
+  assert.deepEqual(messages(plan), []);
+  plan.posts[0]!.slides[0] = { text: "Our mattress.", photo: "../secret.png" };
+  plan.posts[3]!.slides[0] = { text: "Both.", photo: "a.png", art: "<svg></svg>" };
+  assert.deepEqual(messages(plan), [
+    'Post 1, slide 1 photo "../secret.png" must be a png, jpg or webp file name from the Brand\'s assets folder.',
+    "Post 4, slide 1 has a drawing and a photo; use one.",
+  ]);
+});
+
+test("a logo is a plain file name too", () => {
+  assert.deepEqual(messages(goodPlan(), brand({ logo: "logo.png" })), []);
+  assert.deepEqual(messages(goodPlan(), brand({ logo: "/etc/logo.png" })), [
+    'The Brand Profile logo "/etc/logo.png" must be a png, jpg or webp file name from the Brand\'s assets folder.',
   ]);
 });

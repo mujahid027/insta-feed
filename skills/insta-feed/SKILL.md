@@ -10,19 +10,27 @@ You make a **Content Plan**: one week of Instagram posts for one **Brand**, fini
 The tools live next to this file. Run them with Node 23.6 or newer (Google Chrome must be installed):
 
 ```
-node <this-skill-dir>/src/cli.ts where <brand-slug>        # where the Brand Profile lives
+node <this-skill-dir>/src/cli.ts where <brand-slug>        # the Brand's folder
 node <this-skill-dir>/src/cli.ts check <plan.json>         # list rule problems
 node <this-skill-dir>/src/cli.ts build <plan.json>         # draw the week into hand-over folders
 node <this-skill-dir>/src/cli.ts remake <post-folder>      # redraw one post after you rewrote its post.json
 ```
 
-Everything is kept under `~/insta-feed/<brand-slug>/` (or `$INSTA_FEED_HOME`). The Operator never has to touch those folders.
+Each Brand has one folder, `~/insta-feed/<brand-slug>/` (or under `$INSTA_FEED_HOME`), holding `profile.json`, an optional `assets/` folder for a logo and product photos, the week plans and the finished weeks. You manage it; the Operator never has to.
+
+## 0. Ask once about logo and photos
+
+At the start of the conversation, before anything else, ask the Operator one short question:
+
+> Do you want your logo or any product photos in the posts? Send them now if so. If not, I'll carry on and draw everything.
+
+If they send files, copy them into the Brand's `assets/` folder (create it) with simple names like `logo.png` or `mattress-front.jpg` (png, jpg or webp). If they say no or skip it, carry on: the product gets drawn. Don't ask again in the same conversation.
 
 ## 1. Get the Brand Profile
 
 Run `where <brand-slug>`. If `profile.json` exists, read it and go to step 2.
 
-If not, build it from whatever the Operator gave you (a website, an Instagram handle, a pasted description). Fetch a website if one was given. Fill in what you can, then ask **at most 3 short questions**, only for things you truly can't find or reasonably guess. Write `profile.json`:
+If not, create the Brand's folder and build the profile from whatever the Operator gave you (a website, an Instagram handle, a pasted description). Fetch a website if one was given. Fill in what you can, then ask **at most 3 short questions**, only for things you truly can't find or reasonably guess. Write `profile.json`:
 
 ```json
 {
@@ -35,11 +43,14 @@ If not, build it from whatever the Operator gave you (a website, an Instagram ha
   "angleMix": { "funny": 2, "educational": 2, "brand-story": 1 },
   "facts": ["Made in Pune since 2015", "100-night trial"],
   "postsPerWeek": 5,
+  "logo": "logo.png",
   "styleNotes": "Calm, airy layouts; warm neutrals; one bold accent"
 }
 ```
 
 - **colours**: take them from the Brand's site or logo. If you have nothing, pick a calm, premium palette: a warm light background, a deep ink, one accent. Hex only.
+- **slug**: lowercase letters, numbers and dashes only.
+- **logo**: only if the Operator sent one; the file name in `assets/`. Leave it out otherwise and the Brand's name is printed instead.
 - **facts**: only things the Operator or the Brand's own material actually says. Never invent founders, awards, prices or numbers.
 - **angleMix**: weights per **Angle**. Leave `funny` out for Brands where jokes don't fit (clinics, law, finance, grief).
 - **Style References** are optional. If the Operator gives screenshots, look at them and write what you see into `styleNotes` (layout, mood, colour). They shape the **look only**, never the writing. Instagram links often can't be opened; if one fails, ask for a screenshot instead and carry on without it.
@@ -50,7 +61,7 @@ Search the web for what the Brand's buyers actually ask and read about **Adjacen
 
 ## 3. Plan the week
 
-Write the plan to `~/insta-feed/<brand-slug>/week-of-<YYYY-MM-DD>.plan.json` (`weekOf` is the Monday):
+Write the plan into the Brand's folder as `week-of-<YYYY-MM-DD>.plan.json` (`weekOf` is the Monday):
 
 ```json
 { "brand": "dreamy-mattress", "weekOf": "2026-12-14", "posts": [ { "...": "one per day" } ] }
@@ -65,7 +76,7 @@ Each post:
   "angle": "educational",
   "format": "carousel",
   "title": "Why you wake up stiff",
-  "brief": "The idea and the research this post comes from, in two or three sentences.",
+  "idea": "The idea and the research this post comes from, in two or three sentences.",
   "slides": [{ "text": "Waking up stiff? It might not be your age.", "art": "<svg viewBox=\"0 0 800 560\">...</svg>" }],
   "caption": "The longer explanation goes here.",
   "hashtags": ["#backpain", "#sleeptips"],
@@ -75,20 +86,20 @@ Each post:
 
 The checker enforces these rules, so plan to them:
 
-- `postsPerWeek` posts (5 by default), one per day.
+- `postsPerWeek` posts (5 by default, at most 7), each on its own `day`: `Mon`, `Tue`, `Wed`, `Thu`, `Fri`, `Sat` or `Sun`.
 - **Topic**: about 1 post in 5 is a **Product Post** (`"product"`); the rest are `"adjacent"`.
-- **Angle**: `funny`, `educational` or `brand-story`, mixed roughly by `angleMix`. Never an Angle the Brand has switched off.
+- **Angle**: `funny`, `educational` or `brand-story`, mixed by `angleMix` (no Angle may hog the week). Never an Angle the Brand has switched off.
 - **Format**, never the same two days in a row:
   - `carousel`: 4 to 7 slides. Slide 1 is the hook; best for Educational.
-  - `illustrated-scene`: 1 slide, one drawn moment plus one line; best for Funny or Product.
-  - `text-story`: 1 slide, exactly 5 short lines separated by `\n`; the last line lands the point. Good for Funny or Brand Story.
+  - `illustrated-scene`: 1 slide, one drawn moment (or a product photo) plus one line; best for Funny or Product.
+  - `text-story`: 1 slide, exactly 5 short lines (10 words at most each) separated by `\n`; the last line lands the point. Good for Funny or Brand Story.
   - `quote-card`: 1 slide, one strong line, fact or tip.
 - **Mostly visual**: at most 15 words on a slide (or per line of a text-story). The detail goes in the caption.
 - **Caption**: always present, in the Brand's `voice`, in English. Ready to paste.
 - **Hashtags**: 1 to 3, each `#oneword`. Specific beats generic.
-- **Educational** posts list their `sources`. **Brand Story** and **Product Posts** use only `facts` from the profile.
+- **Educational** posts list their `sources`, as web links. **Brand Story** and **Product Posts** use only `facts` from the profile.
 - **Humour** is original: everyday, relatable moments. Never famous meme templates or other people's characters.
-- `art` is optional: one inline `<svg>` you draw by hand. Follow `drawing-guide.md` in this folder. No images, no links, no scripts.
+- **Pictures**: a slide can have `art` (one inline `<svg>` you draw by hand, following `drawing-guide.md`) **or** `photo` (a file name from the Brand's `assets/`), never both. Use a photo only if the Operator sent one, and mostly on Product Posts. Drawings may not contain images, styles, links or scripts.
 
 ## 4. Build and look
 
@@ -98,7 +109,7 @@ Run `check`, fix every problem it lists, then `build`. Then **open every slide i
 
 Tell the Operator, briefly:
 
-- where the week is (`~/insta-feed/<brand-slug>/week-of-<date>/`), one folder per post: `slide-N.png` (1080×1350, in order), `caption.txt` (caption plus hashtags, ready to paste), and `notes.md` (posting day, Topic, Angle, Format, sources).
+- where the week is (`<brand folder>/week-of-<date>/`), one folder per post: `slide-N.png` (1080×1350, in order), `caption.txt` (caption plus hashtags, ready to paste), and `notes.md` (posting day, Topic, Angle, Format, sources).
 - that they should glance at each post before it goes out, and tell you about any post they want changed.
 
 Auto-posting is not in this version. If asked, say it's planned (through Zapier) and the folders are ready to post by hand.
@@ -108,7 +119,7 @@ Auto-posting is not in this version. If asked, say it's planned (through Zapier)
 When the Operator wants a post changed:
 
 1. Open that post's `post.json`. Add their words to the end of its `feedback` list. Never drop older feedback.
-2. Rewrite the post's slides, art and caption **from its `brief` plus every item in `feedback`**. Start from the plan, never by tweaking the old images: patching the last result again and again makes it drift and get worse.
-3. Save `post.json` and run `remake <post-folder>`. Look at the new slides before you reply.
+2. Rewrite the post's slides, art and caption **from its `idea` plus every item in `feedback`**. Start from the plan, never by tweaking the old images: patching the last result again and again makes it drift and get worse.
+3. Save `post.json` and run `remake <post-folder>`. The whole week is checked again, so keep the day, Topic and the Format rules intact. Look at the new slides before you reply.
 
 If the change affects the whole week ("fewer jokes", "warmer colours"), update `profile.json` too so next week gets it right.

@@ -39,7 +39,7 @@ Fill most of the canvas: keep about 40 units of margin and no more.
 
 ## Not allowed (the checker refuses these)
 
-`<script>`, `<foreignObject>`, `on…=` handlers, `<image>` or any `href`/`src`/`url()` pointing to the web, `data:` or files. Everything is drawn, nothing is loaded.
+`<script>`, `<style>`, `<foreignObject>`, `<image>`, `<use>`, `<a>`, `on…=` handlers, any `href` or `src`, and any `url()` except `url(#id)` pointing inside the drawing. One `<svg>` per slide. Everything is drawn, nothing is loaded. Real product photos go in a slide's `photo` field instead, never inside a drawing.
 
 ## Snippets to start from
 

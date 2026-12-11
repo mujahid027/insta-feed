@@ -1,34 +1,37 @@
-import type { Angle, BrandProfile, PlannedPost } from "./types.ts";
+import type { BrandProfile, PlannedPost } from "./types.ts";
+import { ANGLE_KICKER, storyLines } from "./vocab.ts";
 
-const ANGLE_LABEL: Record<Angle, string> = {
-  funny: "Just for fun",
-  educational: "Worth knowing",
-  "brand-story": "Our story",
-};
+/** Logo and photo files from the Brand's assets folder, by file name, as data: URIs. */
+export type Assets = Map<string, string>;
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const cssColour = (c: string) => (/^#[0-9a-f]{3,8}$|^[a-z]+$/i.test(c) ? c : "#000");
+const cssColour = (c: string) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : "#000");
 
 /** One slide of a post as a complete HTML page, sized 1080×1350. */
-export function slideHtml(post: PlannedPost, index: number, profile: BrandProfile): string {
+export function slideHtml(post: PlannedPost, index: number, profile: BrandProfile, assets: Assets): string {
   const slide = post.slides[index]!;
   const total = post.slides.length;
-  const art = slide.art ? `<div class="art">${slide.art}</div>` : "";
+  const photo = slide.photo ? assets.get(slide.photo) : undefined;
+  const art = photo
+    ? `<div class="art photo"><img src="${photo}" alt=""></div>`
+    : slide.art
+      ? `<div class="art">${slide.art}</div>`
+      : "";
+  const spot = art ? `<div class="mini">${art}</div>` : "";
+  const kicker = `<div class="kicker">${ANGLE_KICKER[post.angle]}</div>`;
   const text = esc(slide.text.trim());
 
   let body: string;
   switch (post.format) {
     case "text-story": {
-      const ls = slide.text.split("\n").map((l) => l.trim()).filter(Boolean);
-      body = `<div class="kicker">${ANGLE_LABEL[post.angle]}</div>
-        <ol class="story">${ls.map((l) => `<li>${esc(l)}</li>`).join("")}</ol>${art ? `<div class="mini">${art}</div>` : ""}`;
+      const lines = storyLines(slide.text).map((line) => `<li>${esc(line)}</li>`).join("");
+      body = `${kicker}<ol class="story">${lines}</ol>${spot}`;
       break;
     }
     case "quote-card":
-      body = `<div class="kicker">${ANGLE_LABEL[post.angle]}</div>
-        <div class="quote"><span class="mark">“</span><p>${text}</p></div>${art ? `<div class="mini">${art}</div>` : ""}`;
+      body = `${kicker}<div class="quote"><span class="mark">“</span><p>${text}</p></div>${spot}`;
       break;
     case "illustrated-scene":
       body = `${art || '<div class="art"></div>'}<p class="caption-line">${text}</p>`;
@@ -36,7 +39,7 @@ export function slideHtml(post: PlannedPost, index: number, profile: BrandProfil
     case "carousel":
       body =
         index === 0
-          ? `<div class="kicker">${ANGLE_LABEL[post.angle]}</div><h1>${text}</h1>${art}`
+          ? `${kicker}<h1>${text}</h1>${art}`
           : `<div class="num">${String(index + 1).padStart(2, "0")}</div><p class="point">${text}</p>${art}`;
       break;
   }
@@ -47,6 +50,11 @@ export function slideHtml(post: PlannedPost, index: number, profile: BrandProfil
         ? `<span>Swipe &rarr;</span>`
         : `<span>${index + 1} / ${total}</span>`
       : "";
+
+  const logoSrc = profile.logo ? assets.get(profile.logo) : undefined;
+  const logo = logoSrc
+    ? `<img class="logo" src="${logoSrc}" alt="${esc(profile.name)}">`
+    : `<span class="brand">${esc(profile.name)}</span>`;
 
   const { background, ink, accent } = profile.colours;
   return `<!DOCTYPE html>
@@ -69,6 +77,9 @@ h1 { font-size: 92px; line-height: 1.05; font-weight: 600; letter-spacing: -.01e
 .quote p { font-size: 84px; line-height: 1.1; font-weight: 600; }
 .art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: 48px; background: color-mix(in srgb, var(--accent) 12%, var(--bg)); padding: 40px; }
 .mini .art { height: 300px; flex: none; }
+.art.photo { padding: 0; overflow: hidden; background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+.art.photo img { width: 100%; height: 100%; object-fit: contain; }
+footer .logo { height: 56px; max-width: 360px; object-fit: contain; object-position: left center; }
 .art svg { width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; filter: url(#sketch); overflow: visible; }
 .art .ink { fill: var(--ink); } .art .accent { fill: var(--accent); } .art .soft { fill: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
 .art .paper { fill: var(--bg); } .art .no-stroke { stroke: none; } .art .thin { stroke-width: 3; }
@@ -80,7 +91,7 @@ footer .brand::before { content: ""; display: inline-block; width: 14px; height:
 <svg width="0" height="0" style="position:absolute"><filter id="sketch"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
 <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .08 0"/></filter></svg>
 ${body}
-<footer><span class="brand">${esc(profile.name)}</span>${counter}</footer>
+<footer>${logo}${counter}</footer>
 <svg class="grain" width="1080" height="1350"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
 </div></body></html>`;
 }

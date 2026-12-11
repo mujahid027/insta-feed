@@ -20,7 +20,7 @@ export const post = (over: Partial<PlannedPost> = {}): PlannedPost => ({
   angle: "funny",
   format: "illustrated-scene",
   title: "The 3am pillow flip",
-  brief: "Relatable joke about flipping your pillow to the cold side.",
+  idea: "Relatable joke about flipping your pillow to the cold side.",
   slides: [{ text: "Me at 3am, flipping my pillow for the 9th time.", art }],
   caption: "Cold side of the pillow supremacy. Who else?",
   hashtags: ["#sleep", "#3amthoughts"],
@@ -38,7 +38,7 @@ export const goodPlan = (): ContentPlan => ({
       angle: "educational",
       format: "carousel",
       title: "Why you wake up stiff",
-      brief: "Explain morning back stiffness and simple fixes.",
+      idea: "Explain morning back stiffness and simple fixes.",
       slides: [
         { text: "Waking up stiff? It might not be age.", art },
         { text: "Your spine wants to stay in a straight line all night." },
@@ -55,7 +55,7 @@ export const goodPlan = (): ContentPlan => ({
       angle: "brand-story",
       format: "text-story",
       title: "How we started",
-      brief: "Founding story from the Brand Profile facts.",
+      idea: "Founding story from the Brand Profile facts.",
       slides: [
         {
           text: "2015. A tiny workshop in Pune.\nOne bad mattress too many.\nWe built our own.\nFriends asked for one.\nNow we make yours.",
@@ -69,12 +69,12 @@ export const goodPlan = (): ContentPlan => ({
       angle: "educational",
       format: "quote-card",
       title: "Room temperature",
-      brief: "Ideal bedroom temperature tip.",
+      idea: "Ideal bedroom temperature tip.",
       slides: [{ text: "A cooler room helps you fall asleep faster." }],
       caption: "Turn it down a notch tonight.",
       hashtags: ["#sleeptips"],
       sources: ["https://example.org/sleep-temperature"],
     }),
-    post({ day: "Fri", title: "Alarm snooze", brief: "Snooze button joke." }),
+    post({ day: "Fri", title: "Alarm snooze", idea: "Snooze button joke." }),
   ],
 });

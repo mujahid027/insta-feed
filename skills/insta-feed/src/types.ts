@@ -16,6 +16,8 @@ export interface BrandProfile {
   /** Facts Brand Story and Product Posts may use. Nothing else may be claimed. */
   facts: string[];
   postsPerWeek?: number;
+  /** Optional logo: a file name in the Brand's assets folder. */
+  logo?: string;
   /** Notes taken from Style References: they shape the look only. */
   styleNotes?: string;
 }
@@ -25,6 +27,8 @@ export interface Slide {
   text: string;
   /** Optional illustration: one inline <svg> element, drawn in code. */
   art?: string;
+  /** Optional real photo instead of a drawing: a file name in the Brand's assets folder. */
+  photo?: string;
 }
 
 export interface PlannedPost {
@@ -33,8 +37,8 @@ export interface PlannedPost {
   angle: Angle;
   format: Format;
   title: string;
-  /** The original idea and research the post was planned from. Remakes start here. */
-  brief: string;
+  /** The idea and research the post was planned from. Remakes start here. */
+  idea: string;
   slides: Slide[];
   caption: string;
   hashtags: string[];

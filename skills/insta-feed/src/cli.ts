@@ -1,66 +1,82 @@
 #!/usr/bin/env node
 // insta-feed command line, run by the skill.
-//   node cli.ts check <plan.json>    list rule problems in a Content Plan
-//   node cli.ts build <plan.json>    check, then draw the week into <home>/<brand>/week-of-<date>/
-//   node cli.ts remake <post-folder> redraw one post from its (already rewritten) post.json
-//   node cli.ts where <brand-slug>   print where a Brand's profile lives
-// <home> is $INSTA_FEED_HOME, or ~/insta-feed.
+//   node cli.ts where <brand-slug>     print the Brand's folder (profile.json and assets/ live there)
+//   node cli.ts check <plan.json>      list rule problems in a Content Plan
+//   node cli.ts build <plan.json>      check, then draw the week into <brand folder>/week-of-<date>/
+//   node cli.ts remake <post-folder>   redraw one post from its (already rewritten) post.json
+// The Brand folders live in $INSTA_FEED_HOME, or ~/insta-feed.
 
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { buildWeek, PlanProblems, rebuildPost } from "./buildWeek.ts";
 import { checkPlan } from "./checkPlan.ts";
+import { brandFolder, brandFolderOfPost, profileFile } from "./paths.ts";
 import type { BrandProfile, ContentPlan } from "./types.ts";
 
-const home = process.env.INSTA_FEED_HOME ?? join(homedir(), "insta-feed");
-const profilePath = (brand: string) => join(home, brand, "profile.json");
-const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8")) as T;
+const USAGE = "Usage: node cli.ts where <brand-slug> | check <plan.json> | build <plan.json> | remake <post-folder>";
 
-function loadProfile(file: string): BrandProfile {
-  if (!existsSync(file)) {
-    console.error(`No Brand Profile at ${file}. Create it first (see SKILL.md, step 1).`);
-    process.exit(2);
+class Stop extends Error {}
+
+function readJson<T>(file: string, what: string): T {
+  if (!existsSync(file)) throw new Stop(`No ${what} at ${file}.`);
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as T;
+  } catch (e) {
+    throw new Stop(`The ${what} at ${file} isn't valid JSON: ${(e as Error).message}`);
   }
-  return readJson<BrandProfile>(file);
 }
 
-const [cmd, arg] = process.argv.slice(2);
+const loadProfile = (brandDir: string) =>
+  readJson<BrandProfile>(profileFile(brandDir), "Brand Profile (create it first: SKILL.md step 1)");
 
-try {
+function loadPlan(file: string | undefined): ContentPlan {
+  if (!file) throw new Stop(USAGE);
+  const plan = readJson<ContentPlan>(resolve(file), "Content Plan");
+  if (!plan || typeof plan.brand !== "string") throw new Stop(`The Content Plan at ${file} has no "brand".`);
+  return plan;
+}
+
+async function main(cmd: string | undefined, arg: string | undefined): Promise<number> {
   switch (cmd) {
-    case "where":
-      console.log(profilePath(arg!));
-      break;
+    case "where": {
+      if (!arg) throw new Stop(USAGE);
+      console.log(brandFolder(arg));
+      return 0;
+    }
     case "check": {
-      const plan = readJson<ContentPlan>(arg!);
-      const problems = checkPlan(plan, loadProfile(profilePath(plan.brand)));
+      const plan = loadPlan(arg);
+      const problems = checkPlan(plan, loadProfile(brandFolder(plan.brand)));
       if (!problems.length) console.log("OK: the plan meets every rule.");
       for (const p of problems) console.log(`- ${p.message}`);
-      process.exit(problems.length ? 1 : 0);
+      return problems.length ? 1 : 0;
     }
     case "build": {
-      const plan = readJson<ContentPlan>(arg!);
-      const out = join(home, plan.brand, `week-of-${plan.weekOf}`);
-      const built = await buildWeek(plan, loadProfile(profilePath(plan.brand)), out);
-      console.log(`Built ${built.length} posts in ${out}`);
+      const plan = loadPlan(arg);
+      const brandDir = brandFolder(plan.brand);
+      const built = await buildWeek(plan, loadProfile(brandDir), brandDir);
+      console.log(`Built ${built.length} posts:`);
       for (const b of built) console.log(`- ${b.dir} (${b.slides.length} slides)`);
-      break;
+      return 0;
     }
     case "remake": {
-      const dir = resolve(arg!);
-      const built = await rebuildPost(dir, loadProfile(join(dirname(dirname(dir)), "profile.json")));
+      if (!arg) throw new Stop(USAGE);
+      const postDir = resolve(arg);
+      const built = await rebuildPost(postDir, loadProfile(brandFolderOfPost(postDir)));
       console.log(`Remade ${built.dir} (${built.slides.length} slides)`);
-      break;
+      return 0;
     }
     default:
-      console.error("Usage: node cli.ts check|build <plan.json> | remake <post-folder> | where <brand-slug>");
-      process.exit(2);
+      throw new Stop(USAGE);
   }
+}
+
+try {
+  process.exitCode = await main(process.argv[2], process.argv[3]);
 } catch (e) {
-  if (e instanceof PlanProblems) {
-    console.error(e.message);
-    process.exit(1);
+  if (e instanceof PlanProblems || e instanceof Stop || (e instanceof Error && /valid Brand slug/.test(e.message))) {
+    console.error((e as Error).message);
+    process.exitCode = e instanceof PlanProblems ? 1 : 2;
+  } else {
+    throw e;
   }
-  throw e;
 }

@@ -13,6 +13,7 @@ A Claude skill, `insta-feed`, that makes one week of ready-to-post Instagram pos
 1. Getting started is one sentence ("make this week's posts for Dreamy Mattress, here's their website"). The first time, the skill builds the Brand Profile itself from whatever was pasted, asking at most 2 to 3 questions only for things it can't find. After that, "next week for <brand>" is enough.
 2. The Operator never manages folders. The tool stores Brand Profiles and output itself.
 3. Brand Profile: what it sells, who buys, voice, colours, logo, Angle mix, facts, Style References. One per Brand; an agency can run many Brands.
+3a. At the start of the conversation the skill asks once whether the Operator wants a logo or product photos in the posts. If they send them, they're used; if not, the skill carries on and draws everything. (Added 2026-12-11 after review.)
 4. Style References: screenshots or Instagram account links. They shape the look only, never the writing. Instagram links may not be readable; then ask for screenshots.
 5. English only.
 6. Research: real buyer questions and articles from the web.

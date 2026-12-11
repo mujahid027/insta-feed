@@ -1,92 +1,209 @@
-import type { BrandProfile, ContentPlan, Format, PlannedPost, Problem } from "./types.ts";
+import type { Angle, BrandProfile, ContentPlan, PlannedPost, Problem } from "./types.ts";
+import {
+  ANGLES,
+  FORMATS,
+  SLIDE_RANGE,
+  TOPICS,
+  WEEKDAYS,
+  isAssetName,
+  isSlug,
+  storyLines,
+} from "./vocab.ts";
 
-const MAX_WORDS = 15;
+const MAX_SLIDE_WORDS = 15;
+const MAX_STORY_LINE_WORDS = 10;
 const STORY_LINES = 5;
-const SLIDES: Record<Format, [min: number, max: number]> = {
-  carousel: [4, 7],
-  "illustrated-scene": [1, 1],
-  "text-story": [1, 1],
-  "quote-card": [1, 1],
-};
+const PRODUCT_SHARE = 1 / 5;
 
-const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
-const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
+const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
+const isHex = (c: unknown) => typeof c === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c);
+const angleWeight = (profile: BrandProfile, angle: Angle) => {
+  const w = profile.angleMix?.[angle];
+  return typeof w === "number" && w > 0 ? w : 0;
+};
+const assetRule = "must be a png, jpg or webp file name from the Brand's assets folder.";
 
 /** Every rule a Content Plan must meet before it is built. An empty list means it is ready. */
 export function checkPlan(plan: ContentPlan, profile: BrandProfile): Problem[] {
-  const problems: Problem[] = [];
-  const want = profile.postsPerWeek ?? 5;
-  const n = plan.posts.length;
-  if (n !== want) problems.push({ message: `The week has ${n} posts; it needs ${want}.` });
+  const profileProblems = checkProfile(profile);
+  if (profileProblems.length) return profileProblems;
 
-  const wantProduct = Math.max(1, Math.round(n / 5));
-  const product = plan.posts.filter((p) => p.topic === "product").length;
-  if (n > 0 && product !== wantProduct) {
-    problems.push({ message: `The week has ${product} Product Posts; it needs ${wantProduct}.` });
+  const problems: Problem[] = [];
+  const week = (message: string) => problems.push({ message });
+
+  if (plan.brand !== profile.slug) {
+    week(`The plan is for "${plan.brand}" but the Brand Profile is "${profile.slug}".`);
+  }
+  if (typeof plan.weekOf !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(plan.weekOf) || Number.isNaN(Date.parse(plan.weekOf))) {
+    week(`The plan's weekOf "${plan.weekOf}" must be a date like 2026-12-14.`);
+  }
+  const posts: PlannedPost[] = Array.isArray(plan.posts) ? plan.posts : [];
+  const postCount = posts.length;
+  const wantPosts = profile.postsPerWeek ?? 5;
+  if (postCount !== wantPosts) week(`The week has ${postCount} posts; it needs ${wantPosts}.`);
+
+  const wantProduct = Math.max(1, Math.round(postCount * PRODUCT_SHARE));
+  const productCount = posts.filter((p) => p?.topic === "product").length;
+  if (postCount > 0 && productCount !== wantProduct) {
+    week(`The week has ${productCount} Product Posts; it needs ${wantProduct}.`);
   }
 
-  plan.posts.forEach((post, i) => {
-    if (i > 0 && plan.posts[i - 1]!.format === post.format) {
+  const totalWeight = ANGLES.reduce((sum, a) => sum + angleWeight(profile, a), 0);
+  for (const angle of ANGLES) {
+    const weight = angleWeight(profile, angle);
+    if (!weight) continue; // switched off: reported per post below
+    const allowed = Math.ceil((weight / totalWeight) * postCount) + 1;
+    const used = posts.filter((p) => p?.angle === angle).length;
+    if (used > allowed) {
+      week(`The week uses the ${angle} Angle ${used} times; this Brand's mix allows at most ${allowed}.`);
+    }
+  }
+
+  const daysSeen = new Set<string>();
+  posts.forEach((post, i) => {
+    const postNumber = i + 1;
+    if (post && daysSeen.has(post.day)) {
+      problems.push({ post: postNumber, message: `Post ${postNumber} is on ${post.day}, which already has a post.` });
+    }
+    if (post) daysSeen.add(post.day);
+    const previous = posts[i - 1];
+    if (previous && post && FORMATS.includes(post.format) && previous.format === post.format) {
       problems.push({
-        post: i + 1,
-        message: `Post ${i + 1} uses the same Format as the day before (${post.format}).`,
+        post: postNumber,
+        message: `Post ${postNumber} uses the same Format as the day before (${post.format}).`,
       });
     }
-    problems.push(...checkPost(post, i + 1, profile));
+    problems.push(...checkPost(post, postNumber, profile));
   });
   return problems;
 }
 
-/** The rules for one post on its own. Also used when a single post is remade. */
-export function checkPost(post: PlannedPost, num: number, profile: BrandProfile): Problem[] {
+/** Whether a Brand Profile is safe and complete enough to plan with. */
+export function checkProfile(profile: BrandProfile): Problem[] {
   const problems: Problem[] = [];
-  const say = (rest: string) => problems.push({ post: num, message: `Post ${num}${rest}` });
+  const say = (message: string) => problems.push({ message: `The Brand Profile ${message}` });
+  if (!profile || typeof profile !== "object") return [{ message: "The Brand Profile is missing." }];
+  if (!isSlug(profile.slug)) say(`slug "${profile.slug}" must be lowercase letters, numbers and dashes.`);
+  if (typeof profile.name !== "string" || !profile.name.trim()) say("needs a name.");
+  for (const key of ["background", "ink", "accent"] as const) {
+    const colour = profile.colours?.[key];
+    if (!isHex(colour)) say(`colour ${key} "${colour}" must be a hex colour like #F4EFE6.`);
+  }
+  if (!ANGLES.some((a) => angleWeight(profile, a) > 0)) say("has no Angle switched on.");
+  const perWeek = profile.postsPerWeek;
+  if (perWeek !== undefined && !(Number.isInteger(perWeek) && perWeek >= 1 && perWeek <= WEEKDAYS.length)) {
+    say(`postsPerWeek must be a whole number from 1 to ${WEEKDAYS.length}.`);
+  }
+  if (profile.logo !== undefined && !isAssetName(profile.logo)) say(`logo "${profile.logo}" ${assetRule}`);
+  return problems;
+}
 
-  if (!profile.angleMix[post.angle]) {
+const FORBIDDEN_IN_ART = [
+  /<\s*(script|style|foreignObject|image|img|iframe|a|use|feImage|audio|video|object|embed)[\s>/]/i,
+  /<!/, // DOCTYPE, ENTITY, CDATA
+  /\son[a-z]+\s*=/i, // event handlers
+  /\b(?:xlink:)?href\s*=/i, // any link
+  /\bsrc\s*=/i,
+  /url\(\s*['"]?\s*(?!#)/i, // url() to anything but an in-drawing #id
+  /@import/i,
+  /attributeName\s*=\s*['"]?\s*(?:xlink:)?href/i,
+];
+
+function checkPost(post: PlannedPost, postNumber: number, profile: BrandProfile): Problem[] {
+  const problems: Problem[] = [];
+  const say = (rest: string) => problems.push({ post: postNumber, message: `Post ${postNumber}${rest}` });
+  if (!post || typeof post !== "object") {
+    say(" is not a post.");
+    return problems;
+  }
+
+  if (!(WEEKDAYS as readonly string[]).includes(post.day)) {
+    say(` has day "${post.day}"; use ${WEEKDAYS.slice(0, -1).join(", ")} or ${WEEKDAYS.at(-1)}.`);
+  }
+  if (!TOPICS.includes(post.topic)) say(` has an unknown Topic "${post.topic}"; use product or adjacent.`);
+  if (!ANGLES.includes(post.angle)) {
+    say(` has an unknown Angle "${post.angle}"; use funny, educational or brand-story.`);
+  } else if (!angleWeight(profile, post.angle)) {
     say(` uses the ${post.angle} Angle, which this Brand has switched off.`);
   }
-
-  const [min, max] = SLIDES[post.format];
-  const count = post.slides.length;
-  if (count < min || count > max) {
-    const need = min === max ? `${min}` : `${min} to ${max}`;
-    say(` is a ${post.format} with ${count} slides; it needs ${need}.`);
+  const knownFormat = FORMATS.includes(post.format);
+  if (!knownFormat) {
+    say(` has an unknown Format "${post.format}"; use ${FORMATS.slice(0, -1).join(", ")} or ${FORMATS.at(-1)}.`);
   }
 
-  post.slides.forEach((slide, s) => {
-    const chunks = post.format === "text-story" ? lines(slide.text) : [slide.text];
-    if (post.format === "text-story" && chunks.length !== STORY_LINES) {
-      say(` is a text-story with ${chunks.length} lines; it needs ${STORY_LINES}.`);
-    }
-    if (slide.art !== undefined) {
-      const art = slide.art.trim();
-      if (!/^<svg[\s>][\s\S]*<\/svg>$/i.test(art)) {
-        say(`, slide ${s + 1} art must be a single inline <svg> drawn in code.`);
-      } else if (/<script|<foreignObject|\son\w+\s*=|(?:href|src)\s*=\s*["']?\s*(?:https?:|\/\/|data:|javascript:|file:)|url\(\s*["']?\s*(?:https?:|\/\/|data:|file:)/i.test(art)) {
-        say(`, slide ${s + 1} art must not contain scripts, event handlers or outside links.`);
+  if (!Array.isArray(post.slides) || post.slides.length === 0) {
+    say(" needs a list of slides.");
+  } else {
+    if (knownFormat) {
+      const [min, max] = SLIDE_RANGE[post.format];
+      const count = post.slides.length;
+      if (count < min || count > max) {
+        say(` is a ${post.format} with ${count} slides; it needs ${min === max ? min : `${min} to ${max}`}.`);
       }
     }
-    for (const chunk of chunks) {
-      const w = words(chunk);
-      if (w > MAX_WORDS) {
-        say(`, slide ${s + 1} has ${w} words; keep it to ${MAX_WORDS} and move the rest to the caption.`);
+    post.slides.forEach((slide, s) => {
+      const where = `, slide ${s + 1}`;
+      if (!slide || typeof slide.text !== "string") {
+        say(`${where} has no text.`);
+        return;
       }
-    }
-  });
+      if (slide.art !== undefined && slide.photo !== undefined) say(`${where} has a drawing and a photo; use one.`);
+      else if (post.format === "illustrated-scene" && !slide.art && !slide.photo) say(`${where} needs a drawing or a photo.`);
+      if (slide.photo !== undefined && !isAssetName(slide.photo)) say(`${where} photo "${slide.photo}" ${assetRule}`);
+      if (slide.art !== undefined) checkArt(slide.art, (rest) => say(`${where}${rest}`));
 
-  if (!post.caption.trim()) say(" has no caption.");
+      if (post.format === "text-story") {
+        const lines = storyLines(slide.text);
+        if (lines.length !== STORY_LINES) say(` is a text-story with ${lines.length} lines; it needs ${STORY_LINES}.`);
+        lines.forEach((line, l) => {
+          const words = wordCount(line);
+          if (words > MAX_STORY_LINE_WORDS) {
+            say(`${where}, line ${l + 1} has ${words} words; keep story lines to ${MAX_STORY_LINE_WORDS}.`);
+          }
+        });
+      } else {
+        const words = wordCount(slide.text);
+        if (words > MAX_SLIDE_WORDS) {
+          say(`${where} has ${words} words; keep it to ${MAX_SLIDE_WORDS} and move the rest to the caption.`);
+        }
+      }
+    });
+  }
 
-  const tags = post.hashtags.length;
-  if (tags < 1 || tags > 3) say(` has ${tags} hashtags; it needs 1 to 3.`);
-  for (const tag of post.hashtags) {
-    if (!/^#[\p{L}\p{N}_]+$/u.test(tag)) {
-      say(` has a broken hashtag "${tag}"; write it as #word with no spaces.`);
+  if (typeof post.caption !== "string" || !post.caption.trim()) say(" has no caption.");
+
+  if (!Array.isArray(post.hashtags)) {
+    say(" needs a list of hashtags.");
+  } else {
+    const tags = post.hashtags.length;
+    if (tags < 1 || tags > 3) say(` has ${tags} hashtags; it needs 1 to 3.`);
+    for (const tag of post.hashtags) {
+      if (typeof tag !== "string" || !/^#[\p{L}\p{N}_]+$/u.test(tag)) {
+        say(` has a broken hashtag "${tag}"; write it as #word with no spaces.`);
+      }
     }
   }
 
-  if (post.angle === "educational" && post.sources.length === 0) {
-    say(" is Educational but lists no sources.");
+  if (!Array.isArray(post.sources)) {
+    say(" needs a list of sources (it can be empty).");
+  } else {
+    for (const source of post.sources) {
+      if (typeof source !== "string" || !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(source)) {
+        say(` has a source that isn't a web link: "${source}".`);
+      }
+    }
+    if (post.angle === "educational" && post.sources.length === 0) say(" is Educational but lists no sources.");
   }
 
   return problems;
+}
+
+function checkArt(art: string, say: (rest: string) => void) {
+  const svg = typeof art === "string" ? art.trim() : "";
+  const svgTags = svg.match(/<svg[\s>]/gi)?.length ?? 0;
+  if (!/^<svg[\s>][\s\S]*<\/svg>$/i.test(svg) || svgTags !== 1) {
+    say(" art must be a single inline <svg> drawn in code.");
+  } else if (FORBIDDEN_IN_ART.some((rule) => rule.test(svg))) {
+    say(" art must not contain scripts, styles, event handlers, images or links.");
+  }
 }
