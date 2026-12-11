@@ -4,6 +4,14 @@ export type Topic = "product" | "adjacent";
 export type Angle = "funny" | "educational" | "brand-story";
 export type Format = "carousel" | "illustrated-scene" | "text-story" | "quote-card";
 
+/** How a Brand's posts look. Chosen by the Operator from samples, or matched to their Style References. */
+export interface Look {
+  style: "clean-flat" | "soft-3d" | "hand-drawn" | "bold-type";
+  font: "serif" | "sans" | "rounded";
+  background: "light" | "tinted" | "accent" | "dark";
+  corners: "round" | "square";
+}
+
 export interface BrandProfile {
   name: string;
   slug: string;
@@ -16,6 +24,8 @@ export interface BrandProfile {
   /** Facts Brand Story and Product Posts may use. Nothing else may be claimed. */
   facts: string[];
   postsPerWeek?: number;
+  /** The Brand's look. Missing means DEFAULT_LOOK. */
+  look?: Look;
   /** Optional logo: a file name in the Brand's assets folder. */
   logo?: string;
   /** Notes taken from Style References: they shape the look only. */

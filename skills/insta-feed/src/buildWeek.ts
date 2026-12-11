@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import { checkPlan } from "./checkPlan.ts";
+import { checkPlan, checkSinglePost } from "./checkPlan.ts";
 import { InstaFeedError } from "./errors.ts";
 import { screenshot } from "./chrome.ts";
 import {
@@ -17,7 +17,7 @@ import {
 } from "./paths.ts";
 import { type Assets, slideHtml } from "./slides.ts";
 import type { BrandProfile, ContentPlan, PlannedPost, Problem } from "./types.ts";
-import { ANGLE_NAME, TOPIC_NAME } from "./vocab.ts";
+import { ANGLE_NAME, DEFAULT_LOOK, LOOK_OPTIONS, TOPIC_NAME } from "./vocab.ts";
 
 export interface BuiltPost {
   postNumber: number;
@@ -81,11 +81,60 @@ function removeImages(weekDir: string, ofPost: (postNumber: number) => boolean) 
   }
 }
 
+export interface LookSamples {
+  /** One image per look style, in LOOK_OPTIONS order. */
+  images: string[];
+  /** All of them side by side, labelled, for the Operator to compare. */
+  compare: string;
+}
+
+/**
+ * Draws one sample post (usually an illustrated-scene about the Brand) in every look style, keeping
+ * the Brand's other look settings, into <brand folder>/look-samples/.
+ */
+export async function drawLookSamples(post: PlannedPost, profile: BrandProfile, brandDir: string): Promise<LookSamples> {
+  const problems = checkSinglePost(post, profile);
+  if (problems.length) throw new PlanProblems(problems);
+  const assets = loadAssets([post], profile, brandDir);
+
+  const dir = join(brandDir, "look-samples");
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const base = { ...DEFAULT_LOOK, ...profile.look };
+  const styles = LOOK_OPTIONS.style;
+  const images = await Promise.all(
+    styles.map(async (style, i) => {
+      const png = join(dir, `${i + 1}-${style}.png`);
+      await screenshot(slideHtml(post, 0, { ...profile, look: { ...base, style } }, assets), png);
+      return png;
+    }),
+  );
+
+  const tiles = images
+    .map((png, i) => `<figure><figcaption>${i + 1} · ${styles[i]}</figcaption>
+      <img src="data:image/png;base64,${readFileSync(png).toString("base64")}"></figure>`)
+    .join("");
+  const width = 40 + styles.length * 580;
+  const compare = join(dir, "compare.png");
+  await screenshot(
+    `<!DOCTYPE html><html><body style="margin:0;padding:20px;background:#111;display:flex;gap:40px;width:${width}px">
+     <style>figure{margin:0;width:540px}figcaption{font:600 30px/1 "Avenir Next",Arial,sans-serif;color:#fff;padding:6px 0 18px}img{width:540px;display:block}</style>
+     ${tiles}</body></html>`,
+    compare,
+    { width, height: 780 },
+  );
+  return { images, compare };
+}
+
 /** Runs every rule, confirms the logo and photos exist, and loads them. Throws PlanProblems. */
 function checkAndLoad(plan: ContentPlan, profile: BrandProfile, brandDir: string): Assets {
   const problems = checkPlan(plan, profile);
   if (problems.length) throw new PlanProblems(problems);
+  return loadAssets(plan.posts, profile, brandDir);
+}
 
+/** Loads the logo and every photo the posts use from the assets folder. Throws PlanProblems if any is missing. */
+function loadAssets(posts: PlannedPost[], profile: BrandProfile, brandDir: string): Assets {
   const dir = assetsFolder(brandDir);
   const assets: Assets = new Map();
   const missing: Problem[] = [];
@@ -98,7 +147,7 @@ function checkAndLoad(plan: ContentPlan, profile: BrandProfile, brandDir: string
   };
 
   if (profile.logo) load(profile.logo, { message: `The Brand Profile logo "${profile.logo}" isn't in the assets folder.` });
-  plan.posts.forEach((post, i) =>
+  posts.forEach((post, i) =>
     post.slides.forEach((slide, s) => {
       if (slide.photo) {
         load(slide.photo, {

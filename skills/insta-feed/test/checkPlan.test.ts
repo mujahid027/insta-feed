@@ -204,3 +204,15 @@ test("a logo is a plain file name too", () => {
     'The Brand Profile logo "/etc/logo.png" must be a png, jpg or webp file name from the Brand\'s assets folder.',
   ]);
 });
+
+test("a Brand can choose its own look; a broken look is reported", () => {
+  const look = { style: "soft-3d", font: "sans", background: "accent", corners: "square" } as const;
+  assert.deepEqual(messages(goodPlan(), brand({ look })), []);
+  const broken = { style: "neon", font: "comic", background: "rainbow", corners: "wavy" };
+  assert.deepEqual(messages(goodPlan(), brand({ look: broken as never })), [
+    'The Brand Profile look style "neon" must be one of clean-flat, soft-3d, hand-drawn or bold-type.',
+    'The Brand Profile look font "comic" must be one of serif, sans or rounded.',
+    'The Brand Profile look background "rainbow" must be one of light, tinted, accent or dark.',
+    'The Brand Profile look corners "wavy" must be one of round or square.',
+  ]);
+});

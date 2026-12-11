@@ -17,8 +17,12 @@ What the tool remembers about one Brand so every post sounds and looks like it: 
 _Avoid_: Brand kit, settings, brief
 
 **Style Reference**:
-An example post, as a screenshot or an Instagram account link, that the Operator supplies to show how a Brand's posts should look. It shapes the look only, never the writing.
+An example post, as a screenshot or an Instagram account link, that the Operator supplies to show how a Brand's posts should look. It is matched to the Brand's Look; it never shapes the writing.
 _Avoid_: Inspiration, template, moodboard
+
+**Look**:
+How a Brand's posts look, chosen per Brand: a style (clean-flat, soft-3d, hand-drawn or bold-type), a font, a background and corners. Picked by the Operator from samples, or matched to their Style References.
+_Avoid_: Theme, template, style (alone), design
 
 **Content Plan**:
 One week of planned posts for one Brand.

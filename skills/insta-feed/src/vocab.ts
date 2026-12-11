@@ -1,5 +1,5 @@
 // The fixed vocabulary of a Content Plan, in one place. Names follow GLOSSARY.md.
-import type { Angle, Format, Topic } from "./types.ts";
+import type { Angle, Format, Look, Topic } from "./types.ts";
 
 export const TOPICS: readonly Topic[] = ["product", "adjacent"];
 export const TOPIC_NAME: Record<Topic, string> = { product: "Product Post", adjacent: "Adjacent Topic" };
@@ -20,6 +20,19 @@ export const SLIDE_RANGE: Record<Format, readonly [min: number, max: number]> = 
   "text-story": [1, 1],
   "quote-card": [1, 1],
 };
+
+/** Every setting a Look can take. The first of each is the default. */
+export const LOOK_OPTIONS: { readonly [K in keyof Look]: readonly Look[K][] } = {
+  style: ["clean-flat", "soft-3d", "hand-drawn", "bold-type"],
+  font: ["serif", "sans", "rounded"],
+  background: ["light", "tinted", "accent", "dark"],
+  corners: ["round", "square"],
+};
+export const DEFAULT_LOOK: Look = { style: "clean-flat", font: "serif", background: "light", corners: "round" };
+
+/** Joins options as "a, b or c". */
+export const orList = (items: readonly string[]) =>
+  items.length > 1 ? `${items.slice(0, -1).join(", ")} or ${items.at(-1)}` : (items[0] ?? "");
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 

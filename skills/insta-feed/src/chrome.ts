@@ -24,8 +24,8 @@ function findChrome(): string {
   return chosen;
 }
 
-/** Draws an HTML page to a 1080×1350 PNG with headless Chrome. */
-export async function screenshot(html: string, pngPath: string): Promise<void> {
+/** Draws an HTML page to a PNG with headless Chrome: 1080×1350 (an Instagram portrait post) unless told otherwise. */
+export async function screenshot(html: string, pngPath: string, size = { width: 1080, height: 1350 }): Promise<void> {
   const work = mkdtempSync(join(tmpdir(), "insta-feed-chrome-"));
   try {
     const page = join(work, "slide.html");
@@ -43,7 +43,7 @@ export async function screenshot(html: string, pngPath: string): Promise<void> {
         "--disable-background-networking",
         `--user-data-dir=${join(work, "profile")}`,
         "--force-device-scale-factor=1",
-        "--window-size=1080,1350",
+        `--window-size=${size.width},${size.height}`,
         `--screenshot=${pngPath}`,
         pathToFileURL(page).href,
       ],

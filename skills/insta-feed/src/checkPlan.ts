@@ -5,7 +5,9 @@ import {
   SLIDE_RANGE,
   TOPICS,
   WEEKDAYS,
+  LOOK_OPTIONS,
   isAssetName,
+  orList,
   isSlug,
   storyLines,
 } from "./vocab.ts";
@@ -95,7 +97,21 @@ export function checkProfile(profile: BrandProfile): Problem[] {
     say(`postsPerWeek must be a whole number from 1 to ${WEEKDAYS.length}.`);
   }
   if (profile.logo !== undefined && !isAssetName(profile.logo)) say(`logo "${profile.logo}" ${assetRule}`);
+  if (profile.look !== undefined) {
+    for (const key of Object.keys(LOOK_OPTIONS) as (keyof typeof LOOK_OPTIONS)[]) {
+      const value = profile.look?.[key];
+      if (!(LOOK_OPTIONS[key] as readonly string[]).includes(value as string)) {
+        say(`look ${key} "${value}" must be one of ${orList(LOOK_OPTIONS[key])}.`);
+      }
+    }
+  }
   return problems;
+}
+
+/** The rules for one post on its own, such as a look sample: the Brand Profile and the post itself. */
+export function checkSinglePost(post: PlannedPost, profile: BrandProfile): Problem[] {
+  const profileProblems = checkProfile(profile);
+  return profileProblems.length ? profileProblems : checkPost(post, 1, profile);
 }
 
 const FORBIDDEN_IN_ART = [

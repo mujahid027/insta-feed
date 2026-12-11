@@ -3,20 +3,22 @@
 //   node cli.ts where <brand-slug>     print the Brand's folder (profile.json and assets/ live there)
 //   node cli.ts check <plan.json>      list rule problems in a Content Plan
 //   node cli.ts build <plan.json>      check, then draw the week into <brand folder>/week-of-<date>/
+//   node cli.ts samples <sample-post.json> <brand-slug>
+//                                      draw one sample post in every look into <brand folder>/look-samples/
 //   node cli.ts remake <week-folder> <post-number>
 //                                      redraw one post from its (already rewritten) .week/post-<n>.json
 // The Brand folders live in $INSTA_FEED_HOME, or ~/insta-feed.
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { buildWeek, PlanProblems, rebuildPost } from "./buildWeek.ts";
+import { buildWeek, drawLookSamples, PlanProblems, rebuildPost } from "./buildWeek.ts";
 import { checkPlan } from "./checkPlan.ts";
 import { InstaFeedError } from "./errors.ts";
 import { brandFolder, brandFolderOfWeek, profileFile, weekFolder } from "./paths.ts";
-import type { BrandProfile, ContentPlan } from "./types.ts";
+import type { BrandProfile, ContentPlan, PlannedPost } from "./types.ts";
 
 const USAGE =
-  "Usage: node cli.ts where <brand-slug> | check <plan.json> | build <plan.json> | remake <week-folder> <post-number>";
+  "Usage: node cli.ts where <brand-slug> | check <plan.json> | build <plan.json> | samples <sample-post.json> <brand-slug> | remake <week-folder> <post-number>";
 
 class Stop extends InstaFeedError {}
 
@@ -60,6 +62,15 @@ async function main(cmd: string | undefined, arg: string | undefined, arg2: stri
       const images = built.reduce((sum, b) => sum + b.images.length, 0);
       console.log(`Built ${built.length} posts (${images} images) in one folder:`);
       console.log(weekFolder(brandDir, plan.weekOf));
+      return 0;
+    }
+    case "samples": {
+      if (!arg || !arg2) throw new Stop(USAGE);
+      const post = readJson<PlannedPost>(resolve(arg), "sample post");
+      const brandDir = brandFolder(arg2);
+      const samples = await drawLookSamples(post, loadProfile(brandDir), brandDir);
+      console.log("Drew the sample in every look. Show the Operator:");
+      console.log(samples.compare);
       return 0;
     }
     case "remake": {

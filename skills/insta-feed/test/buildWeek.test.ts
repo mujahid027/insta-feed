@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildWeek, rebuildPost } from "../src/buildWeek.ts";
+import { buildWeek, drawLookSamples, rebuildPost } from "../src/buildWeek.ts";
 import { brand, goodPlan } from "./fixtures.ts";
 import type { PlannedPost } from "../src/types.ts";
 
@@ -140,4 +140,19 @@ test("a photo or logo that isn't in the assets folder is refused before drawing"
   );
   assert.ok(!existsSync(weekDir(dir)));
 
+});
+
+test("look samples draw one sample post in every style, side by side, for the Operator to pick", { timeout: 120_000 }, async () => {
+  const dir = brandDir();
+  const sample = goodPlan().posts[0]!;
+  const result = await drawLookSamples(sample, brand(), dir);
+  assert.deepEqual(visible(join(dir, "look-samples")), [
+    "1-clean-flat.png",
+    "2-soft-3d.png",
+    "3-hand-drawn.png",
+    "4-bold-type.png",
+    "compare.png",
+  ]);
+  for (const image of result.images) assert.deepEqual(pngSize(image), { width: 1080, height: 1350 });
+  assert.ok(pngSize(result.compare).width > 1080 * 2, "compare.png shows the looks side by side");
 });

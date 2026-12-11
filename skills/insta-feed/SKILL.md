@@ -12,19 +12,20 @@ The tools live next to this file. Run them with Node 23.6 or newer (Google Chrom
 ```
 node <this-skill-dir>/src/cli.ts where <brand-slug>        # the Brand's folder
 node <this-skill-dir>/src/cli.ts check <plan.json>         # list rule problems
-node <this-skill-dir>/src/cli.ts build <plan.json>         # draw the week into hand-over folders
+node <this-skill-dir>/src/cli.ts build <plan.json>         # draw the week into one folder
+node <this-skill-dir>/src/cli.ts samples <post.json> <brand-slug>  # one sample post in every look, side by side
 node <this-skill-dir>/src/cli.ts remake <week-folder> <n> # redraw post n after you rewrote its saved plan
 ```
 
 Each Brand has one folder, `~/insta-feed/<brand-slug>/` (or under `$INSTA_FEED_HOME`), holding `profile.json`, an optional `assets/` folder for a logo and product photos, the week plans and the finished weeks. You manage it; the Operator never has to.
 
-## 0. Ask once about logo and photos
+## 0. Ask once about logo, photos and taste
 
 At the start of the conversation, before anything else, ask the Operator one short question:
 
-> Do you want your logo or any product photos in the posts? Send them now if so. If not, I'll carry on and draw everything.
+> Do you want your logo or any product photos in the posts? And if you have screenshots of Instagram posts whose look you love, send those too. Or skip it and I'll show you some looks to pick from.
 
-If they send files, copy them into the Brand's `assets/` folder (create it) with simple names like `logo.png` or `mattress-front.jpg` (png, jpg or webp). If they say no or skip it, carry on: the product gets drawn. Don't ask again in the same conversation.
+If they send a logo or photos, copy them into the Brand's `assets/` folder (create it) with simple names like `logo.png` or `mattress-front.jpg` (png, jpg or webp). Screenshots of posts they like are **Style References**: keep them for step 1b. If they skip, carry on: the product gets drawn and you'll show looks to pick from. Don't ask again in the same conversation.
 
 ## 1. Get the Brand Profile
 
@@ -44,6 +45,7 @@ If not, create the Brand's folder and build the profile from whatever the Operat
   "facts": ["Made in Pune since 2015", "100-night trial"],
   "postsPerWeek": 5,
   "logo": "logo.png",
+  "look": { "style": "clean-flat", "font": "serif", "background": "light", "corners": "round" },
   "styleNotes": "Calm, airy layouts; warm neutrals; one bold accent"
 }
 ```
@@ -53,7 +55,31 @@ If not, create the Brand's folder and build the profile from whatever the Operat
 - **logo**: only if the Operator sent one; the file name in `assets/`. Leave it out otherwise and the Brand's name is printed instead.
 - **facts**: only things the Operator or the Brand's own material actually says. Never invent founders, awards, prices or numbers.
 - **angleMix**: weights per **Angle**. Leave `funny` out for Brands where jokes don't fit (clinics, law, finance, grief).
-- **Style References** are optional. If the Operator gives screenshots, look at them and write what you see into `styleNotes` (layout, mood, colour). They shape the **look only**, never the writing. Instagram links often can't be opened; if one fails, ask for a screenshot instead and carry on without it.
+- **look**: set in step 1b. Leave it out until then.
+- **styleNotes**: anything about the Brand's taste worth remembering that the look settings don't capture.
+
+## 1b. Choose the look (first time for each Brand)
+
+Every Brand gets its own look; never assume one Brand's taste for another. A look has four settings:
+
+| setting      | options                                             |
+| ------------ | --------------------------------------------------- |
+| `style`      | `clean-flat`, `soft-3d`, `hand-drawn`, `bold-type`  |
+| `font`       | `serif`, `sans`, `rounded`                          |
+| `background` | `light`, `tinted` (pale Brand colour), `accent` (full Brand colour), `dark` |
+| `corners`    | `round`, `square`                                   |
+
+**If the Operator sent Style References** (screenshots of posts they like), study them and pick the closest settings: flat illustrations → `clean-flat`; depth and shadows → `soft-3d`; outlined, doodly drawings → `hand-drawn`; mostly big words → `bold-type`. Match the font family, how dark or colourful the background is, and the corners. They shape the look only, never the writing. Instagram links often can't be opened; if one fails, ask for a screenshot instead. Write the matched settings into `look`, then show samples (below) and tell them which one you matched, so they can confirm or switch.
+
+**If not**, show them. Draw one `illustrated-scene` post about this Brand (its buyers, its product or an Adjacent Topic, following `drawing-guide.md`), save it as `sample-post.json` in the Brand's folder, then run:
+
+```
+node <this-skill-dir>/src/cli.ts samples <brand folder>/sample-post.json <brand-slug>
+```
+
+It draws the sample in all four styles, using the Brand's colours and its other look settings, and saves a side-by-side `look-samples/compare.png`. Open it for the Operator (on a Mac: `open "<path>"`) and ask one question: which one (1 to 4) they like, or whether they'd rather send a screenshot of posts they like. If they ask for a different font, background or corners, change those, run `samples` again and show it.
+
+Save the choice in `profile.json` as `look`. Later requests like "make it bolder", "darker background" or "no serif" change `look` too, so every week after follows it.
 
 ## 2. Research
 
@@ -99,7 +125,7 @@ The checker enforces these rules, so plan to them:
 - **Hashtags**: 1 to 3, each `#oneword`. Specific beats generic.
 - **Educational** posts list their `sources`, as web links. **Brand Story** and **Product Posts** use only `facts` from the profile.
 - **Humour** is original: everyday, relatable moments. Never famous meme templates or other people's characters.
-- **Pictures**: a slide can have `art` (one inline `<svg>` you draw by hand in the **clean flat** style of `drawing-guide.md`: filled shapes, no outlines, palette classes; read the guide before drawing) **or** `photo` (a file name from the Brand's `assets/`), never both. Use a photo only if the Operator sent one, and mostly on Product Posts. Drawings may not contain images, styles, links or scripts.
+- **Pictures**: a slide can have `art` (one inline `<svg>` you draw by hand the way `drawing-guide.md` shows: filled shapes, no outlines, palette classes, each object in its own `<g>`; read the guide before drawing. The Brand's look restyles it, so you draw the same way for every look) **or** `photo` (a file name from the Brand's `assets/`), never both. Use a photo only if the Operator sent one, and mostly on Product Posts. Drawings may not contain images, styles, links or scripts.
 
 ## 4. Build and look
 
@@ -124,4 +150,4 @@ When the Operator wants a post changed:
 2. Rewrite the post's slides, art and caption **from its `idea` plus every item in `feedback`**. Start from the plan, never by tweaking the old images: patching the last result again and again makes it drift and get worse.
 3. Save it and run `remake <week-folder> <n>`. The whole week is checked again, so keep the day, Topic and the Format rules intact. Look at the new slides before you reply.
 
-If the change affects the whole week ("fewer jokes", "warmer colours"), update `profile.json` too so next week gets it right.
+If the change affects the whole week ("fewer jokes", "warmer colours", "switch to the 3D look"), update `profile.json` too (its `look`, `colours` or `angleMix`) and rebuild, so next week gets it right.
